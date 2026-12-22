@@ -21,6 +21,17 @@ local const_path_icon_unknown = eRollTracker.ext.const_path_icon_unknown
 local ColorizeLayerSpec		= eRollTracker.ext.ColorizeLayerSpec
 local ColorizeLayerRarity	= eRollTracker.ext.ColorizeLayerRarity
 
+-----------------------
+-- Utility Functions --
+-----------------------
+-- "" means no item is selected; don't hand it to the item API.
+local function GetItemInfoIfSet(item)
+	if item ~= "" then
+		return C_Item.GetItemInfo(item)
+	end
+end
+eRollTracker.ext.GetItemInfoIfSet = GetItemInfoIfSet
+
 ---------------------
 -- Reset Functions --
 ---------------------
@@ -73,7 +84,7 @@ local function InitHeading(frame, item)
 	frame.item = item
 	if item then
 		local _, itemLink, itemRarity, _,_,_,_,_,_, itemIcon =
-			GetItemInfo(item)
+			GetItemInfoIfSet(item)
 		if itemRarity ~= nil then
 			ColorizeLayerRarity(frame.border, itemRarity)
 		else

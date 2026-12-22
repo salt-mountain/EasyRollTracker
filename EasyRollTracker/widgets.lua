@@ -1,5 +1,5 @@
 function eRollTrackerFrame_EditBox_OnLoad(self)
-	hooksecurefunc("ChatEdit_InsertLink", function(link)
+	hooksecurefunc(ChatFrameUtil, "InsertLink", function(link)
 		if self and self:IsVisible() and self:HasFocus() then
 			self:Insert(link);
 			return true;

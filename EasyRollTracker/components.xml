@@ -22,7 +22,7 @@
 
 		<Scripts>
 			<OnEnter>
-				local _, itemLink = GetItemInfo(self.item);
+				local _, itemLink = eRollTracker.ext.GetItemInfoIfSet(self.item);
 				if itemLink ~= nil then
 					GameTooltip:ClearLines();
 					GameTooltip:SetOwner(_G["eRollTrackerFrame_Scroll"], "ANCHOR_NONE");
@@ -34,7 +34,7 @@
 			<OnLeave function="eRollTracker_HideTooltip"/>
 			<OnMouseDown>
 				if self.item ~= "" then
-					PickupItem(self.item)
+					C_Item.PickupItem(self.item)
 				end
 			</OnMouseDown>
 		</Scripts>

@@ -17,7 +17,7 @@ eRollTracker.item = ""		-- this should be a valid itemLink
 eRollTracker.isOpen = false	-- if an item is currently being rolled for
 eRollTracker.entries = {}	-- list of current roll (sorted) entries
 eRollTracker.specqueue = {}	-- list of players to query specs
-eRollTracker.isInspecting = false	-- whether or not an inspect request has been sent already
+eRollTracker.inspecting = nil	-- specqueue item with an inspect request in flight
 eRollTracker.pools = {
 	heading		= CreateFramePool("Frame", eRollTrackerFrame_Scroll_Layout,"eRollTracker_Template_Heading"),
 	entry		= CreateFramePool("Frame", eRollTrackerFrame_Scroll_Layout,"eRollTracker_Template_Entry"),
@@ -34,7 +34,6 @@ eRollTracker.events = {}	-- syntactic sugar for OnEvent handlers
 -- consts.lua
 local const_text_addonname		= eRollTracker.ext.const_text_addonname
 local const_version				= eRollTracker.ext.const_version
-local const_namechars			= eRollTracker.ext.const_namechars
 local const_time_doubleclick	= eRollTracker.ext.const_time_doubleclick
 local const_frame_size_ignore	= eRollTracker.ext.const_frame_size_ignore
 local const_path_icon_LDB		= eRollTracker.ext.const_path_icon_LDB
@@ -62,6 +61,8 @@ local InitHeading	= eRollTracker.ext.InitHeading
 local InitEntry		= eRollTracker.ext.InitEntry
 local InitSeparator	= eRollTracker.ext.InitSeparator
 
+local GetItemInfoIfSet	= eRollTracker.ext.GetItemInfoIfSet
+
 -----------------------
 -- Utility Functions --
 -----------------------
@@ -69,27 +70,52 @@ local const_roleicon = {
 	TANK	= CreateAtlasMarkup("roleicon-tiny-tank"),
 	HEALER	= CreateAtlasMarkup("roleicon-tiny-healer"),
 	DAMAGER	= CreateAtlasMarkup("roleicon-tiny-dps"),
-	NONE	= CreateAtlasMarkup("roleicon-tiny-none"),
+	NONE	= "",
 }
-local function RoleIconString(name)
-	local role = UnitGroupRolesAssigned(name)
+local function RoleIconString(unit)
+	if unit == nil then
+		return ""
+	end
+	local role = UnitGroupRolesAssigned(unit)
 	return const_roleicon[role]
 end
 
-local function ParseRollText(text)
-	local regex_find_roll =
-		"[%a%-" .. const_namechars .. "]+" ..
-		" rolls %d+ %(1%-%d+%)"
-	local regex_find_data =
-		"([%a%-" .. const_namechars .. "]+)" ..
-		" rolls (%d+) %(1%-(%d+)%)"
-	if string.find(text, regex_find_roll) == nil then
-		return false
-	else
-		local _,_, name, roll, max =
-			string.find(text, regex_find_data)
-		return true, name, roll, max
+-- Surnames are joined by a game-defined separator in some places and "-" in others.
+local const_surname_pattern =
+	Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR:gsub("%p", "%%%0")
+local function NormalizeName(name)
+	return (name:gsub(const_surname_pattern, " "):gsub("%-", " "))
+end
+
+-- Unit token of the player or group member with this name, or nil.
+local function FindUnit(name)
+	name = NormalizeName(name)
+	local function IsMatch(unit)
+		local first, surname = UnitName(unit)
+		-- comparing secret values raises errors
+		if first == nil or issecretvalue(first) or issecretvalue(surname) then
+			return false
+		end
+		if surname and surname ~= "" then
+			first = first .. " " .. surname
+		end
+		return NormalizeName(first) == name
 	end
+
+	if IsMatch("player") then
+		return "player"
+	end
+	local prefix = IsInRaid() and "raid" or "party"
+	for i = 1, GetNumGroupMembers() do
+		if IsMatch(prefix .. i) then
+			return prefix .. i
+		end
+	end
+end
+
+local function ParseRollText(text)
+	local name, roll, max = string.match(text, "^(.+) rolls (%d+) %(1%-(%d+)%)$")
+	return name ~= nil, name, roll, max
 end
 
 local const_spectable = {
@@ -118,32 +144,52 @@ local const_spectable = {
 	[1446] = "new",	-- Warrior
 	[  71] = "ARM", [  72] = "FY" , [  73] = "PT" ,
 }
-local function GetSpec(player, entry)
-	local GUID = UnitGUID(player)
+-- Inspect one queued player at a time, giving up on those who never answer.
+local function InspectNext()
+	local GUID, query = next(eRollTracker.specqueue)
+	eRollTracker.inspecting = query
+	if query == nil then
+		return
+	end
+	local tries = 0
+	local function inspect()
+		if eRollTracker.inspecting ~= query then
+			return	-- answered or cleared
+		end
+		-- looked up every time, since raid tokens shift with the roster
+		local unit = UnitTokenFromGUID(GUID)
+		if unit == nil or tries == 3 then
+			eRollTracker.specqueue[GUID] = nil
+			InspectNext()
+			return
+		end
+		tries = tries + 1
+		NotifyInspect(unit)
+		C_Timer.After(2.000, inspect)
+	end
+	inspect()
+end
+
+local function GetSpec(unit, entry)
+	local GUID = unit and UnitGUID(unit)
+	if GUID == nil or issecretvalue(GUID) then
+		return ""
+	end
 	if eRollTracker.specqueue[GUID] == nil then
 		eRollTracker.specqueue[GUID] = {
-			["name"] = player,
 			["entry"] = { entry },
 		}
 	else
 		table.insert(eRollTracker.specqueue[GUID].entry, entry)
 	end
-	if eRollTracker.isInspecting == false then
-		NotifyInspect(player)
-		eRollTracker.isInspecting = true
-		local function reinspect()
-			if eRollTracker.isInspecting then
-				NotifyInspect(player)
-				C_Timer.After(2.000, reinspect)
-			end
-		end
-		C_Timer.After(2.000, reinspect)
+	if eRollTracker.inspecting == nil then
+		InspectNext()
 	end
 	return ""
 end
 
 local function getItemLink(itemtext)
-	local regex_find_itemlink = "(|c[fF][fF]%x%x%x%x%x%x|Hitem:[:%d]-|h.-|h|r)"
+	local regex_find_itemlink = "(|c[^|]-|Hitem:[^|]-|h.-|h|r)"
 	local _,_, itemlink = string.find(itemtext, regex_find_itemlink)
 	if itemlink == nil then
 		return ""
@@ -227,7 +273,7 @@ local function UpdateItemIcon()
 	local itemLink = eRollTracker.item
 	if itemLink then
 		local _,_, itemRarity, _,_,_,_,_,_, itemIcon =
-			GetItemInfo(itemLink)
+			GetItemInfoIfSet(itemLink)
 		if itemRarity ~= nil then
 			ColorizeLayerRarity(eRollTrackerFrame_Item.border, itemRarity)
 		else
@@ -313,7 +359,7 @@ function eRollTracker_OnLoad(self)
 	table.insert(UISpecialFrames, "eRollTrackerFrame")
 
 	local addon_registered = C_ChatInfo.RegisterAddonMessagePrefix("eRollTrack")
-	if addon_registered == false then
+	if addon_registered == Enum.RegisterAddonMessagePrefixResult.MaxPrefixes then
 		StaticPopup_Show("EASYROLLTRACKER_CHATPREFIXFULL")
 	else
 		self:RegisterEvent("CHAT_MSG_ADDON")
@@ -329,7 +375,7 @@ end
 -- Toggle maximizing the window. Saves previous size to SavedVariables.
 function eRollTracker_ToggleMaximize()
 	local width, height = eRollTrackerFrame:GetSize()
-	local width_max, height_max = eRollTrackerFrame:GetMaxResize()
+	local width_max, height_max = select(3, eRollTrackerFrame:GetResizeBounds())
 
 	local function IsEqual(x, y)
 		return math.abs(x - y) < const_frame_size_ignore
@@ -431,7 +477,7 @@ function eRollTracker_AcceptCursor()
 		ClearCursor()
 		UpdateItemIcon()
 		UpdateItemText()
-		if MouseIsOver(eRollTrackerFrame_Item) then
+		if eRollTrackerFrame_Item:IsMouseOver() then
 			eRollTracker_ShowTooltip()
 		end
 	end
@@ -454,9 +500,9 @@ function eRollTracker_SendCursor()
 		UpdateItemText()
 		eRollTracker_ShowTooltip()
 	else
-		local _, itemLinkSelf = GetItemInfo(eRollTracker.item)
+		local _, itemLinkSelf = GetItemInfoIfSet(eRollTracker.item)
 		if itemLinkSelf ~= nil then
-			PickupItem(eRollTracker.item);
+			C_Item.PickupItem(eRollTracker.item);
 			eRollTracker.item = ""
 			UpdateItemIcon()
 			UpdateItemText()
@@ -469,7 +515,7 @@ end
 
 -- Tooltip display handling for the main Item.
 function eRollTracker_ShowTooltip()
-	local _, itemLink = GetItemInfo(eRollTracker.item)
+	local _, itemLink = GetItemInfoIfSet(eRollTracker.item)
 	if itemLink ~= nil then
 		GameTooltip:ClearLines()
 		GameTooltip:SetOwner(eRollTrackerFrame_Item, "ANCHOR_NONE")
@@ -494,7 +540,7 @@ function eRollTracker_OpenRoll()
 	eRollTracker.isOpen = true
 
 	local itemstring = eRollTracker.item
-	local _, itemLink = GetItemInfo(eRollTracker.item)
+	local _, itemLink = GetItemInfoIfSet(eRollTracker.item)
 	if itemLink ~= nil then
 		itemstring = itemLink
 	end
@@ -507,7 +553,7 @@ function eRollTracker_OpenRoll()
 	else
 		channel = "SAY"
 	end
-	SendChatMessage(message, channel)
+	C_ChatInfo.SendChatMessage(message, channel)
 	
 	ChatThrottleLib:SendAddonMessage("ALERT", "eRollTrack", "<v1>H:" .. eRollTracker.item, "RAID")
 
@@ -533,7 +579,7 @@ function eRollTracker_CloseRoll()
 	eRollTracker.isAutoClosing = false;
 	
 	local itemstring = eRollTracker.item
-	local _, itemLink = GetItemInfo(eRollTracker.item)
+	local _, itemLink = GetItemInfoIfSet(eRollTracker.item)
 	if itemLink ~= nil then
 		itemstring = itemLink
 	end
@@ -546,7 +592,7 @@ function eRollTracker_CloseRoll()
 	else
 		channel = "SAY"
 	end
-	SendChatMessage(message, channel)
+	C_ChatInfo.SendChatMessage(message, channel)
 
 	ChatThrottleLib:SendAddonMessage("ALERT", "eRollTrack", "<v1>S:", "RAID")
 
@@ -573,19 +619,17 @@ function eRollTracker_ClearAll()
 
 	eRollTrackerFrame_Scroll_Layout_PadBottom:SetPoint("TOP", eRollTrackerFrame_Scroll_Layout_PadTop, "BOTTOM")
 
-	eRollTracker.pools.heading:ReleaseAll()
-	eRollTracker.pools.entry:ReleaseAll()
-	eRollTracker.pools.separator:ReleaseAll()
+	-- Un-parent first so ExportLogs no longer lists these; Init* re-parents on reuse.
+	for _, pool in pairs(eRollTracker.pools) do
+		for widget in pool:EnumerateActive() do
+			widget:SetParent(nil)
+		end
+		pool:ReleaseAll()
+	end
 
-	for _, widget in eRollTracker.pools.heading:EnumerateInactive() do
-		widget:SetParent(nil)
-	end
-	for _, widget in eRollTracker.pools.entry:EnumerateInactive() do
-		widget:SetParent(nil)
-	end
-	for _, widget in eRollTracker.pools.separator:EnumerateInactive() do
-		widget:SetParent(nil)
-	end
+	-- Queued inspects point at rows that are about to be reused.
+	eRollTracker.specqueue = {}
+	eRollTracker.inspecting = nil
 
 	eRollTracker.entries = {}
 	eRollTrackerFrame_Scroll_Layout:Layout()
@@ -613,23 +657,15 @@ end
 -- Event: CHAT_MSG_ADDON
 function eRollTracker.events:CHAT_MSG_ADDON(...)
 	local prefix, text, channel, sender, target, zoneChannelID, localID, name, instanceID = ...
-	local self_name, self_realm = UnitFullName("player")
-	local self_str = self_name .. "-" .. self_realm
-	local isSelf = (sender == self_str)
-	local isAssist = false
-	if UnitIsSameServer(sender) then
-		local regex_find_name = "([^%-]+)%-.+"
-		local _,_, name = string.find(sender, regex_find_name)
-		sender = name
+	if prefix ~= "eRollTrack" then
+		return
 	end
-	if IsInRaid() then
-		isAssist = (UnitIsGroupAssistant(sender) or UnitIsGroupLeader(sender))
-	elseif IsInGroup() then
-		isAssist = UnitIsGroupLeader(sender)
-	else
-		isAssist = true
+	local unit = FindUnit(sender)
+	-- ignore our own messages and anyone outside the group
+	if unit == nil or unit == "player" then
+		return
 	end
-	if (prefix == "eRollTrack") and (not isSelf) and isAssist then
+	if UnitIsGroupLeader(unit) or UnitIsGroupAssistant(unit) then
 		local regex_find_comm = "^<v(%d+)>([HS]):(.*)"
 		local _,_, version, type, data =
 			string.find(text, regex_find_comm)
@@ -664,36 +700,25 @@ end
 -- Updates any spec info that still needs to be filled in.
 function eRollTracker.events:INSPECT_READY(...)
 	local inspecteeGUID = ...
-	local frame_inspectee = eRollTracker.specqueue[inspecteeGUID]
-	if frame_inspectee ~= nil then
-		local spec = ""
-		local player = eRollTracker.specqueue[inspecteeGUID].name
-		local specID = GetInspectSpecialization(player)
-		spec = const_spectable[specID]
-		spec = ColorizeSpecBW(spec, specID)
+	local query = eRollTracker.specqueue[inspecteeGUID]
+	if query ~= nil then
+		local unit = UnitTokenFromGUID(inspecteeGUID)
+		local specID = unit and C_SpecializationInfo.GetInspectSpecialization(unit)
+		local spec = const_spectable[specID]
 
-		for _, entry in pairs(eRollTracker.specqueue[inspecteeGUID].entry) do
-			entry.spec:SetText(spec)
-			ColorizeLayerSpec(entry.specBackground, specID)
+		-- Unknown specs (including 0) stay blank.
+		if spec ~= nil then
+			spec = ColorizeSpecBW(spec, specID)
+			for _, entry in pairs(query.entry) do
+				entry.spec:SetText(spec)
+				ColorizeLayerSpec(entry.specBackground, specID)
+			end
 		end
-		
+
 		eRollTracker.specqueue[inspecteeGUID] = nil
 		ClearInspectPlayer()
-		if #(eRollTracker.specqueue) > 0 then
-			for k,v in pairs(eRollTracker.specqueue) do
-				NotifyInspect(v.name)
-				eRollTracker.isInspecting = true
-				local function reinspect()
-					if eRollTracker.isInspecting then
-						NotifyInspect(player)
-						C_Timer.After(2.000, reinspect)
-					end
-				end
-				C_Timer.After(2.000, reinspect)
-				break
-			end
-		else
-			eRollTracker.isInspecting = false
+		if eRollTracker.inspecting == query then
+			InspectNext()
 		end
 	end
 end
@@ -702,14 +727,17 @@ end
 -- If found, insert a new roll entry into the list.
 function eRollTracker.events:CHAT_MSG_SYSTEM(...)
 	local text = ...
+	-- Chat lockdown makes text "secret"; string functions on it raise errors.
+	if issecretvalue(text) then return end
 	local isRoll, player, roll, max = ParseRollText(text)
 	if isRoll then
 		local entry = eRollTracker.pools.entry:Acquire()
 		ResetEntry(entry)
 
-		local role = RoleIconString(player)
-		local spec = GetSpec(player, entry)
-		local name = ColorizeName(player)
+		local unit = FindUnit(player)
+		local role = RoleIconString(unit)
+		local spec = GetSpec(unit, entry)
+		local name = ColorizeName(player, unit)
 		local maxnum = tonumber(max)
 		local threshold = EasyRollTrackerDB.options.maxRollThreshold
 		if maxnum == threshold then

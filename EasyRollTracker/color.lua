@@ -76,8 +76,8 @@ local const_classcolordec = {
 }
 
 -- Colorize a name by class color.
-local function ColorizeName(name)
-	local classname, _ = UnitClassBase(name)
+local function ColorizeName(name, unit)
+	local classname = unit and UnitClassBase(unit)
 	local color = const_classcolor[classname]
 	return Colorize(name, color)
 end
@@ -138,7 +138,7 @@ eRollTracker.ext.ColorizeLayerSpec = ColorizeLayerSpec
 
 -- Colorize a <LayeredRegion> by rarity level.
 local function ColorizeLayerRarity(frame, rarity)
-	local r, g, b, _ = GetItemQualityColor(rarity)
+	local r, g, b, _ = C_Item.GetItemQualityColor(rarity)
 	frame:SetVertexColor(r, g, b)
 end
 eRollTracker.ext.ColorizeLayerRarity = ColorizeLayerRarity
