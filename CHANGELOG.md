@@ -26,6 +26,7 @@ Not yet tested in-game. The ranking rules are in `docs/roll-rules.md`.
 - "Close Roll" does nothing when no roll is open. "Clear All" no longer announces the closing of a
   roll someone else opened.
 - Exported logs show the list in display order, with labels.
+- Clicking into the item box or the exported log no longer causes an error.
 - Known limitation: a roll by someone outside your group still counts. Right-click it and choose "Don't
   count this roll".
 

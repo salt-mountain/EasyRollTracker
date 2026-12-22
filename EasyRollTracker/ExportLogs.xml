@@ -113,7 +113,7 @@
 								self.text = "";
 								self:SetText("");
 							</OnHide>
-							<OnEditFocusGained method="HighlightText"/>
+							<OnEditFocusGained>self:HighlightText();</OnEditFocusGained>
 							<OnEditFocusLost>self:HighlightText(0,0);</OnEditFocusLost>
 							<OnTextChanged>self:SetText(self.text);</OnTextChanged>
 							<OnTabPressed method="ClearFocus"/>

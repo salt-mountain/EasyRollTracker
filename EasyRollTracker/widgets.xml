@@ -65,7 +65,7 @@
 			<OnTabPressed method="ClearFocus"/>
 			<OnEnterPressed method="ClearFocus"/>
 			<OnEscapePressed method="ClearFocus"/>
-			<OnEditFocusGained method="HighlightText"/>
+			<OnEditFocusGained>self:HighlightText();</OnEditFocusGained>
 		</Scripts>
 				
 		<Layers>
