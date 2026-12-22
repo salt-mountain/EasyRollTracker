@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: scripts/check.sh [file]
-# With a file: syntax check only. Without: the whole addon, plus lint warnings.
-# Fails on broken syntax or missing files. Lint warnings are shown but do not fail.
+# With a file: syntax check only. Without: the whole addon, tests and lint warnings.
+# Fails on broken syntax, missing files or failing tests. Lint warnings are shown but do not fail.
 cd "$(dirname "$0")/.." || exit 1
 fail=0
 
@@ -58,6 +58,10 @@ for xml in root.rglob("*.xml"):
 print("\n".join(missing), end="\n" if missing else "")
 sys.exit(bool(missing))
 PY
+
+for t in tests/*_test.lua; do
+	lua5.1 "$t" || fail=1
+done
 
 luacheck EasyRollTracker --no-color --quiet
 [ $? -ge 2 ] && fail=1
