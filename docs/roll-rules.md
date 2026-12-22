@@ -66,3 +66,11 @@ Both can be undone, stay visible, and are labelled in the exported log. They are
 A button, active only while first place is tied, names the players who still have to
 reroll and asks them to roll again.
 Nothing is sent without a click. It uses the same channels as opening a roll.
+
+## Announcing the winner
+- **Close Roll** names the winner in its closing message, if there is a clear one. Auto-close and
+  Clear All do not, since a mistaken roll may still need correcting.
+- On the last closed item, the button above becomes **Announce Winner** once there is a clear winner,
+  for example after a tie is settled or the winner passes.
+- Right-clicking the leader offers **Announce winner**. If the item is still open, this closes it.
+- The message shows the first roll, not the tie-breaks, and says so if it was off spec.

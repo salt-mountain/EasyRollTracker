@@ -26,6 +26,7 @@ They stay blank on WoW: Forever for now
 number); only a player's first roll counts
 - Spotting ties for first place, listing the tie-break
 rerolls and announcing who still has to roll
+- Announcing the winner when closing, or by right-clicking them
 - Right-click a roll to ignore it or mark the player as passed
 - Passing by typing `pass` in party or raid chat
 - Opening a roll when the raid leader or an assistant (in a

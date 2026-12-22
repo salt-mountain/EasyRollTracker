@@ -30,8 +30,9 @@ local function FindRollItem(text)
 		return nil
 	end
 	rest = rest:lower()
-	-- the addon's own closing and tie messages never open anything
-	if rest:find("^%s*closed roll for") or rest:find("^%s*tie at %d+ for ") then
+	-- the addon's own closing, tie and winner messages never open anything
+	if rest:find("^%s*closed roll for") or rest:find("^%s*tie at %d+ for ")
+		or rest:find("^%s*winner of ") then
 		return nil
 	end
 	if rest:find("%f[%w]roll%f[%W]") then
@@ -50,6 +51,12 @@ local function ItemKey(item)
 	return (item:lower():match("^%s*(.-)%s*$"))
 end
 eRollTracker.ext.ItemKey = ItemKey
+
+-- `winner` is { name, roll, offspec }.
+local function WinnerText(winner)
+	return winner.name .. " (" .. winner.roll .. (winner.offspec and ", off spec" or "") .. ")"
+end
+eRollTracker.ext.WinnerText = WinnerText
 
 -- `players` is a list of { name = string, max = number } still to reroll.
 -- Returns as many messages as the chat length limit requires.

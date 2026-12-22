@@ -70,6 +70,7 @@ local NormalizeName	= eRollTracker.ext.NormalizeName
 local IsPass		= eRollTracker.ext.IsPass
 local FindRollItem	= eRollTracker.ext.FindRollItem
 local TieMessages	= eRollTracker.ext.TieMessages
+local WinnerText	= eRollTracker.ext.WinnerText
 
 -- rolls.lua, history.lua
 local NewHistory	= eRollTracker.ext.NewHistory
@@ -79,6 +80,7 @@ local RecordRoll	= eRollTracker.ext.RecordRoll
 local RecordPass	= eRollTracker.ext.RecordPass
 local IsRerollCall	= eRollTracker.ext.IsRerollCall
 local GetTie		= eRollTracker.ext.GetTie
+local GetWinner		= eRollTracker.ext.GetWinner
 local BuildRows		= eRollTracker.ext.BuildRows
 local ToggleIgnored	= eRollTracker.ext.ToggleIgnored
 local CanUndoPass	= eRollTracker.ext.CanUndoPass
@@ -379,12 +381,16 @@ local function AcquireRow(row)
 	return frame
 end
 
--- The tie button takes space from the list only while there is a tie.
-local function UpdateTieButton()
-	local tied = GetTie(eRollTracker.history) ~= nil
-	eRollTrackerFrame_ButtonTie:SetShown(tied)
+-- The announce button takes space from the list only while there is a tie, or a
+-- winner of the last closed item.
+local function UpdateAnnounceButton()
+	local history = eRollTracker.history
+	local tied = GetTie(history) ~= nil
+	local shown = tied or (history.last ~= nil and GetWinner(history.last) ~= nil)
+	eRollTrackerFrame_ButtonAnnounce:SetText(tied and "Announce Tie" or "Announce Winner")
+	eRollTrackerFrame_ButtonAnnounce:SetShown(shown)
 	eRollTrackerFrame_Scroll:SetPoint("BOTTOM",
-		tied and eRollTrackerFrame_ButtonTie or eRollTrackerFrame_ButtonClear, "TOP", 0, 6)
+		shown and eRollTrackerFrame_ButtonAnnounce or eRollTrackerFrame_ButtonClear, "TOP", 0, 6)
 end
 
 -- Rebuild the whole list from the history.
@@ -393,7 +399,7 @@ local function Render()
 	for _, pool in pairs(eRollTracker.pools) do
 		pool:ReleaseAll()
 	end
-	UpdateTieButton()
+	UpdateAnnounceButton()
 
 	local previous = eRollTrackerFrame_Scroll_Layout_PadTop
 	local shown, added = {}, false
@@ -434,7 +440,7 @@ local function StartRoll(item, own)
 	if own and EasyRollTrackerDB.options.autoCloseRoll then
 		C_Timer.After(EasyRollTrackerDB.options.autoCloseDelay, function()
 			if eRollTracker.history.current == block then
-				eRollTracker_CloseRoll()
+				eRollTracker.CloseRoll(false)	-- a mistaken roll may still need correcting
 			end
 		end)
 	end
@@ -666,7 +672,7 @@ function eRollTracker_OpenRoll()
 	ChatThrottleLib:SendAddonMessage("ALERT", "eRollTrack", "<v1>H:" .. item, "RAID")
 end
 
-function eRollTracker_CloseRoll()
+function eRollTracker.CloseRoll(namewinner)
 	local block = CloseItem(eRollTracker.history)
 	if block == nil then
 		return
@@ -675,22 +681,43 @@ function eRollTracker_CloseRoll()
 	ClearItem()
 	Render()
 	-- Last, since the game may block chat sent by the auto-close timer.
-	Announce("Closed roll for " .. block.item)
+	local winner = namewinner and GetWinner(block)
+	Announce("Closed roll for " .. block.item
+		.. (winner and (". Winner: " .. WinnerText(winner) .. ".") or ""))
 end
 
-function eRollTracker_AnnounceTie()
+function eRollTracker_CloseRoll()
+	eRollTracker.CloseRoll(true)
+end
+
+-- Closes the item if it is still open: with a winner, rolling is done.
+local function AnnounceWinner(block)
+	if block.open then
+		eRollTracker_CloseRoll()
+		return
+	end
+	local winner = GetWinner(block)
+	if winner then
+		Announce("Winner of " .. block.item .. ": " .. WinnerText(winner) .. ".")
+	end
+end
+
+-- The announce button: a tie, or else the winner of the last closed item.
+function eRollTracker_Announce()
 	local block, waiting = GetTie(eRollTracker.history)
 	if block then
 		for _, message in ipairs(TieMessages(block.item, waiting[1].roll, waiting)) do
 			Announce(message)
 		end
+	elseif eRollTracker.history.last then
+		AnnounceWinner(eRollTracker.history.last)
 	end
 end
 
 function eRollTracker_ClearAll()
 	local current = eRollTracker.history.current
 	if current and current.own then
-		eRollTracker_CloseRoll()
+		eRollTracker.CloseRoll(false)
 	else
 		CloseItem(eRollTracker.history)	-- not ours to announce
 		ClearItem()
@@ -714,6 +741,16 @@ function eRollTracker_ShowRowMenu(frame)
 	end
 	MenuUtil.CreateContextMenu(frame, function(_, root)
 		root:CreateTitle(row.name)
+		local winner = GetWinner(row.block)
+		if winner and winner.name == row.name then
+			root:CreateButton("Announce winner", function()
+				-- standings may have changed while the menu was open
+				local now = GetWinner(row.block)
+				if now and now.name == row.name then
+					AnnounceWinner(row.block)
+				end
+			end)
+		end
 		if row.event.roll then
 			root:CreateButton(row.event.ignored and "Count this roll" or "Don't count this roll",
 				function()

@@ -48,4 +48,9 @@ for _, message in ipairs(messages) do
 end
 assert(table.concat(messages):find("Stormhammer20", 1, true))
 
+local winner = ext.WinnerText({ name = "Roll Stormhammer", roll = 87 })
+assert(winner == "Roll Stormhammer (87)")
+assert(not ext.FindRollItem("Winner of " .. link .. ": " .. winner .. "."))
+assert(not ext.FindRollItem("Closed roll for " .. link .. ". Winner: " .. winner .. "."))
+
 print("matching_test: OK")

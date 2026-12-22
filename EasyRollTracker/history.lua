@@ -127,6 +127,19 @@ local function GetTie(history)
 end
 eRollTracker.ext.GetTie = GetTie
 
+-- The clear winner of an item so far, as { name, roll, offspec }, or nil.
+local function GetWinner(block)
+	local player = GetStandings(block.session).players[1]
+	if player and player.status == "leader" then
+		for _, item in ipairs(player.events) do
+			if item.kind == "first" then
+				return { name = player.name, roll = item.event.roll, offspec = player.tier == "off" }
+			end
+		end
+	end
+end
+eRollTracker.ext.GetWinner = GetWinner
+
 -- Whether announcing this item in chat asks for rerolls of the tie it was
 -- closed on, rather than opening it anew.
 local function IsRerollCall(history, item)

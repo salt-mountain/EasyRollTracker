@@ -152,4 +152,26 @@ assert(not ext.RecordPass(history, "B"))
 new()
 assert(not ext.RecordPass(history, "A"))
 
+-- winner
+local function winner(want)
+	local w = ext.GetWinner(history.current or history.last)
+	local got = w and ext.WinnerText(w)
+	assert(got == want, tostring(got))
+end
+new()
+open(itemA)
+winner(nil)
+roll("A", 95, 99)
+winner("A (95, off spec)")
+roll("B", 40)
+roll("C", 40)
+winner(nil)	-- tied
+ext.CloseItem(history)
+roll("B", 7)
+roll("C", 8)
+winner("C (40)")
+assert(ext.RecordPass(history, "C") == false)	-- settled: the loot master marks the pass
+ext.TogglePass(row("C", "first"))
+winner("B (40)")
+
 print("history_test: OK")

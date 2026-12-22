@@ -25,6 +25,8 @@ Not yet tested in-game. The ranking rules are in `docs/roll-rules.md`.
   to rolls you opened yourself.
 - "Close Roll" does nothing when no roll is open. "Clear All" no longer announces the closing of a
   roll someone else opened.
+- "Close Roll" names the winner in chat. "Announce Winner", as a button after closing or by right-clicking
+  the leader, does so later or again. Auto-close leaves the name out so mistakes can be corrected first.
 - Exported logs show the list in display order, with labels.
 - Clicking into the item box or the exported log no longer causes an error.
 - Known limitation: a roll by someone outside your group still counts. Right-click it and choose "Don't
