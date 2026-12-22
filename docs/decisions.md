@@ -2,6 +2,12 @@
 
 Newest first. Each entry: what we decided, what else we considered, and why.
 
+## 2026-12-22: Rolls from outside the group (planned, not built)
+- **Decision:** only rolls by members of the current raid or party will count. Other rolls stay listed, marked "Not in group".
+- **Considered:** counting every roll, as 3.1.0 does now, or hiding rolls from outsiders.
+- **Why:** a bystander must not win an item. Marking instead of hiding shows when a real member's name failed to match.
+- **Before building:** confirm in-game that names in roll messages match group members, or valid rolls would be rejected.
+
 ## 2026-12-22: Repeat rolls and ties
 - **Decision:** the first roll counts, ties for first place are settled by reroll, and the loot master can ignore a roll or mark a player as passed. Rules in `docs/roll-rules.md`.
 - **Considered:** v2.3.1's advice to count a player's lowest roll, and letting the loot master pick which roll counts.

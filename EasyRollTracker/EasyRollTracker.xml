@@ -201,6 +201,12 @@
 				<Scripts><OnClick function="eRollTracker_ClearAll"/></Scripts>
 			</Button>
 			
+			<Button name="$parent_ButtonTie" text="Announce Tie" inherits="eRollTracker_Template_Button_Text" hidden="true">
+				<Size x="120" y="20"/>
+				<Anchors><Anchor point="BOTTOM" y="42"/></Anchors>
+				<Scripts><OnClick function="eRollTracker_AnnounceTie"/></Scripts>
+			</Button>
+
 			<Button name="$parent_ButtonUp" inherits="eRollTracker_Template_Button_Text">
 				<Size x="24" y="24"/>
 				<Anchors>

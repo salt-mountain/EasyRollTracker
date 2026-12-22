@@ -22,6 +22,7 @@ local const_colortable = {
 	gray		= "7A7A7A",
 	darkgray	= "414141",
 	white		= "EFEFEF",
+	orange		= "FF9933",
 }
 eRollTracker.ext.const_colortable = const_colortable
 

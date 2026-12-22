@@ -9,18 +9,28 @@ Open a [new GitHub issue][6] for the fastest response,
 but comments in other places will get to me eventually.
 
 ### Limitations
-- Can only handle one roll at a time
-- Cannot show order of duplicate rolls; I recommend
-making a rule to only count lowest roll in this case
-(or go back to chat logs and check)
+- Only one roll can be open at a time
+- Loot master corrections (ignored rolls, passes) are
+not synced to other players
+- Rolls the game hides from addons during chat lockdown
+are not listed
 - Specs are fetched one-at-a-time, and subject to server
-limits (need to send inspect request and be in range)
+limits (need to send inspect request and be in range).
+They stay blank on WoW: Forever for now
 
 ### Major features
 
 - Listing and sorting all `/roll` results in group
 - Tracking the number rolled out of
-- Announcing loot rolls to group as `/rw`
+- Ranking main spec (`/roll 100`) over off spec (any lower
+number); only a player's first roll counts
+- Spotting ties for first place, listing the tie-break
+rerolls and announcing who still has to roll
+- Right-click a roll to ignore it or mark the player as passed
+- Passing by typing `pass` in party or raid chat
+- Opening a roll when the raid leader or an assistant (in a
+party, the leader) links one item with the word "roll"
+- Announcing loot rolls: `/rw` in a raid, party chat in a party
 - A variety of customizable options
 
 ### Commands

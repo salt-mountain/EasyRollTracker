@@ -49,18 +49,29 @@ end
 eRollTracker.ext.ResetHeading = ResetHeading
 
 local function ResetEntry(frame)
+	frame.data = nil
 	frame.role:SetText("")
 	frame.spec:SetText("")
 	frame.name:SetText("")
+	frame.label:SetText("")
 	frame.roll:SetText("")
 	frame.max:SetText("")
-	
+
 	frame.specBackground:SetVertexColor(0, 0, 0, 0)
+	frame.state:Hide()
+	frame.strike:Hide()
 
 	frame:ClearAllPoints()
 	frame:Hide()
 end
 eRollTracker.ext.ResetEntry = ResetEntry
+
+local function ResetLabel(frame)
+	frame.text:SetText("")
+	frame:ClearAllPoints()
+	frame:Hide()
+end
+eRollTracker.ext.ResetLabel = ResetLabel
 
 local function ResetSeparator(frame)
 	frame:ClearAllPoints()
@@ -105,28 +116,71 @@ local function InitHeading(frame, item)
 end
 eRollTracker.ext.InitHeading = InitHeading
 
-local function InitEntry(frame, role, spec, name, roll, max)
+local const_statecolor = {
+	leader	= {1.00, 0.82, 0.00, 0.22},
+	tie		= {0.20, 0.55, 1.00, 0.28},
+}
+-- `view` holds the texts to show; sub-rows are indented and have no name.
+local function InitEntry(frame, view)
 	frame:SetParent(eRollTrackerFrame_Scroll_Layout)
 	frame:SetPoint("LEFT", eRollTrackerFrame_Scroll, "LEFT", 4, 0)
 	frame:SetPoint("RIGHT", eRollTrackerFrame_Scroll, "RIGHT", -20, 0)
-	frame.role:SetPoint("LEFT", frame, "LEFT", 4, 0)
-	frame.max:SetPoint("RIGHT", frame, "RIGHT", -20, 0)
-	frame.spec:SetPoint("LEFT", frame.role, "RIGHT")
+
+	-- Numbers and labels keep their width; the name is truncated to fit.
+	frame.max:SetPoint("RIGHT", frame, "RIGHT", -2, 0)
 	frame.roll:SetPoint("RIGHT", frame.max, "LEFT")
-	frame.name:SetPoint("LEFT", frame.spec, "RIGHT", 2, 0)
-	frame.name:SetPoint("RIGHT", frame.roll, "LEFT")
+	frame.label:SetPoint("RIGHT", frame.roll, "LEFT")
+	frame.role:SetPoint("LEFT", frame, "LEFT", 2, 0)
+	frame.spec:SetPoint("LEFT", frame.role, "RIGHT")
 	frame.specBackground:SetPoint("CENTER", frame.spec)
-	
+	frame.name:ClearAllPoints()
+	if view.sub then
+		frame.name:SetPoint("LEFT", frame, "LEFT", 18, 0)
+	else
+		frame.name:SetPoint("LEFT", frame.spec, "RIGHT", 2, 0)
+	end
+	frame.name:SetPoint("RIGHT", frame.label, "LEFT", -2, 0)
+
 	frame.spec:SetShadowColor(0, 0, 0, 0)
 	frame.spec:SetShadowOffset(0, 0)
 
+	-- empty columns give their space to the name
+	local role = view.sub and "" or view.role
+	local spec = view.sub and "" or view.spec
+	frame.role:SetWidth(role == "" and 1 or 16)
+	frame.spec:SetWidth(spec == "" and 1 or 28)
 	frame.role:SetText(role)
 	frame.spec:SetText(spec)
-	frame.name:SetText(name)
-	frame.roll:SetText(roll)
-	frame.max:SetText(max)
+	if view.sub then
+		frame.name:SetText(view.label)
+	else
+		frame.name:SetText(view.name)
+		frame.label:SetText(view.label)
+	end
+	-- the name is anchored to the label, so it needs a size even when empty
+	frame.label:SetWidth((view.sub or view.label == "") and 1 or 0)
+	frame.roll:SetText(view.roll)
+	frame.max:SetText(view.max)
+
+	if view.state then
+		frame.state:SetColorTexture(unpack(const_statecolor[view.state]))
+		frame.state:Show()
+	end
+	if view.struck then
+		frame.strike:SetPoint("LEFT", frame.name, "LEFT")
+		frame.strike:SetPoint("RIGHT", frame.max, "RIGHT")
+		frame.strike:Show()
+	end
 end
 eRollTracker.ext.InitEntry = InitEntry
+
+local function InitLabel(frame, text)
+	frame:SetParent(eRollTrackerFrame_Scroll_Layout)
+	frame:SetPoint("LEFT", eRollTrackerFrame_Scroll, "LEFT", 4, 0)
+	frame:SetPoint("RIGHT", eRollTrackerFrame_Scroll, "RIGHT", -20, 0)
+	frame.text:SetText(text)
+end
+eRollTracker.ext.InitLabel = InitLabel
 
 local function InitSeparator(frame)
 	frame:SetParent(eRollTrackerFrame_Scroll_Layout)

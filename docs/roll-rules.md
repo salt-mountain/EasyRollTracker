@@ -9,6 +9,9 @@ How the addon decides who is ahead for an item. Agreed 2026-12-22.
 - Capitals do not matter. "roll" must be its own word. The addon's own "Closed roll for" message
   never opens anything.
 - A second message for the item that is already open changes nothing, so reminders are safe.
+- After closing on a tie, a message for the same item is a call to reroll and does not open it anew.
+  Use Open Roll if the same item dropped twice.
+- Chat only opens items. Close with the button, `/rt close`, auto-close or by opening another item.
 - Opening another item closes the current one.
 - When not in a group, the player's own `/say` works for both this and passing, for testing.
 - **Once an item is closed with a clear leader, rolling is done.** Later rolls are listed below the
@@ -43,14 +46,17 @@ How the addon decides who is ahead for an item. Agreed 2026-12-22.
 
 ## Loot master controls
 Right-click a roll:
-- **Don't count this roll:** gray and crossed out. The player's next roll takes its place.
+- **Don't count this roll:** gray and crossed out. The player's next roll takes its place. If the item
+  is already closed, only a roll they had made before closing can.
 - **Player passed:** withdraws everything the player has rolled so far.
 
 Both can be undone, stay visible, and are labelled in the exported log. They are not synced.
 
 ## Passing in chat
 - While a roll is open, a raid or party message that is only the word "pass" marks the player as
-  passed. Capitals, spaces around it and closing punctuation do not matter.
+  passed. Capitals, spaces around it and closing punctuation do not matter, but
+  "pass?" is a question and does nothing.
+- After closing on a tie, the tied players can still pass.
 - Players who never rolled are listed too.
 - A roll made **after** passing counts as a new first roll, so a player can pass on main spec and
   then roll for off spec. Passing gives no second chance: after a main spec roll, another main spec

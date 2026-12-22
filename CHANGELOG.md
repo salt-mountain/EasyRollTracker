@@ -2,7 +2,34 @@
 
 User-visible changes and why they were made. Newest first.
 
-## Unreleased
+## 3.1.0 (unreleased)
+
+Not yet tested in-game. The ranking rules are in `docs/roll-rules.md`.
+
+- Only a player's first roll counts. Repeat rolls are listed beneath it as extra rolls instead of
+  appearing as separate entries, so the order of rolls can be seen.
+- Main spec (the maximum set in the options) ranks above off spec (any lower maximum). Rolls with a
+  higher maximum are listed as "Too high" and never count.
+- The leader is marked. A tie for first place is marked "Tie" or "Reroll", rerolls are shown as
+  tie-breaks, and an "Announce Tie" button appears to ask the remaining players to roll again. A tie
+  can still be settled after the roll is closed, until another item is opened.
+- Right-click a roll to stop counting it, or to mark the player as passed. Both can be undone.
+- Typing `pass` in party or raid chat while a roll is open marks you as passed. Tied players can also
+  pass after it is closed.
+- The raid leader or an assistant (in a party, the leader) can open a roll by linking one item with
+  the word "roll" in chat. Outside a group your own `/say` works, for testing. Closing still takes the
+  button, `/rt close`, auto-close or opening another item.
+- Opening the item that is already open does nothing, so reminders and synced alerts no longer add
+  extra headings. Opening another item closes the current one.
+- The auto-close timer of an earlier item no longer closes a later one, and auto-close only applies
+  to rolls you opened yourself.
+- "Close Roll" does nothing when no roll is open. "Clear All" no longer announces the closing of a
+  roll someone else opened.
+- Exported logs show the list in display order, with labels.
+- Known limitation: a roll by someone outside your group still counts. Right-click it and choose "Don't
+  count this roll".
+
+## 3.0.0 (unreleased)
 
 Version 3.0.0, based on ErythroGuild/EasyRollTracker v2.3.1. Not yet tested in-game.
 
