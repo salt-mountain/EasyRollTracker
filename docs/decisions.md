@@ -2,6 +2,11 @@
 
 Newest first. Each entry: what we decided, what else we considered, and why.
 
+## 2026-12-22: Repeat rolls and ties
+- **Decision:** the first roll counts, ties for first place are settled by reroll, and the loot master can ignore a roll or mark a player as passed. Rules in `docs/roll-rules.md`.
+- **Considered:** v2.3.1's advice to count a player's lowest roll, and letting the loot master pick which roll counts.
+- **Why:** the original list could not show the order of repeat rolls. Ignoring a roll covers mistakes and passes with one control, and everything stays visible.
+
 ## 2026-12-22: Target client and libraries
 - **Decision:** WoW: Forever is the primary target, and the CurseForge listing will be for Forever. Replace ChatThrottleLib, LibDBIcon and CallbackHandler with current versions. Keep LibStub, LibDataBroker and LibWindow.
 - **Considered:** updating every library, or only ChatThrottleLib, the one known to be broken.
