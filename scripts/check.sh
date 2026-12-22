@@ -5,11 +5,31 @@
 cd "$(dirname "$0")/.." || exit 1
 fail=0
 
+# XML must parse, and so must the Lua inside its <Scripts> handlers.
+check_xml() {
+	python3 - "$1" <<'PY'
+import subprocess, sys, xml.dom.minidom
+path, bad = sys.argv[1], False
+try:
+    doc = xml.dom.minidom.parse(path)
+except Exception as e:
+    sys.exit(f"{path}: {e}")
+for scripts in doc.getElementsByTagName("Scripts"):
+    for h in scripts.childNodes:
+        code = "".join(c.data for c in h.childNodes if c.nodeType in (c.TEXT_NODE, c.CDATA_SECTION_NODE))
+        r = subprocess.run(["luac5.1", "-p", "-"], input=code, capture_output=True, text=True)
+        if r.returncode:
+            bad = True
+            print(f"{path}: <{h.nodeName}> {r.stderr.strip()}")
+sys.exit(bad)
+PY
+}
+
 syntax() {
 	case "$1" in
 		# luac 5.1 rejects a UTF-8 byte-order mark, so strip it first.
 		*.lua) sed '1s/^\xEF\xBB\xBF//' "$1" | luac5.1 -p - 2>&1 | sed "s|^luac5.1: stdin|$1|" | grep . && fail=1 ;;
-		*.xml) python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' "$1" 2>&1 | tail -1 | sed "s|^|$1: |" | grep . && fail=1 ;;
+		*.xml) check_xml "$1" || fail=1 ;;
 	esac
 }
 
