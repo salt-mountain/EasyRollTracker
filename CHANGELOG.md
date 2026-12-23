@@ -32,6 +32,7 @@ Tested in-game solo, in a party and in a two-player raid group, not yet in a dun
 - "Close Roll" by someone who neither opened the roll nor leads the group only affects their own window.
   It used to announce the closing to the group although nobody else's addon closed it.
 - Exported logs show the list in display order, with labels.
+- New minimap button icon.
 - Clicking into the item box or the exported log no longer causes an error.
 - Only rolls by members of your raid or party count. Others are listed as "Not in group"; right-click one
   on an item and choose "Count this roll" to count it anyway.
