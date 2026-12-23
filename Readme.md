@@ -45,8 +45,6 @@ To try it alone, leave your group and send `/say [item link] roll`.
 
 - One item can be open at a time.
 - Corrections are not shared with other players who use the addon.
-- The game can hide chat from addons during some encounters. Rolls made then are not listed. This has not
-  been tested in dungeons and raids yet.
 - The separate instance chat of matchmade groups is not read.
 - The list is cleared when you log out or reload.
 
