@@ -1,0 +1,16 @@
+package-as: EasyRollTracker
+
+move-folders:
+  EasyRollTracker/EasyRollTracker: EasyRollTracker
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - docs
+  - rc
+  - ref
+  - scripts
+  - tests
+  - Readme.md

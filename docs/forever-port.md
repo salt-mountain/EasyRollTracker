@@ -43,11 +43,13 @@ Source: https://github.com/Gethe/wow-ui-source, branch `forever`, 1.60.1.71542.
   tree with the most points instead. Not confirmed that addons can read it.
 - The text of a `/roll` message in a party and in a raid.
 - Whether rolls can be read in dungeons and raids, during and after a boss fight.
-- LibDataBroker's license (see `docs/decisions.md`).
 
-## Publishing on CurseForge (later)
+## Publishing on CurseForge
 - Needs a unique name, English summary and description, license, category, a 400x400 logo that
   is not webp, a .zip file and a changelog for each file.
 - Forks are allowed if the license permits. Credit and link the original, say what changed, and
   do not copy its description.
-- Not yet known: whether Forever is a selectable game version, and automatic packaging from GitHub.
+- Releases: set the version in the `.toc` and date the `CHANGELOG.md` heading, then publish a GitHub release
+  with a new tag such as `v3.1.0` or `v3.1.0-beta1`. The Action does the rest. It needs the repository secret
+  `CF_API_KEY` and `## X-Curse-Project-ID` in the `.toc`.
+- BigWigsMods/packager uploads interface 16001 as a Forever version.

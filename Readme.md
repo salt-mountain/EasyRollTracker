@@ -1,84 +1,66 @@
-# Easy Roll Tracker
+# Easy Roll Tracker Forever
 
-A lightweight addon to list `/roll` results in a raid,
-with many convenience features. Open the tracking window
-with `/rt` or `/rolltrack`.
+Tracks `/roll` results for loot in **World of Warcraft: Forever**. Link an item, say "roll", and see who
+is winning, who is tied and who passed.
 
-**Feedback, suggestions, and criticism are welcome!**
-Open a [new GitHub issue][6] for the fastest response,
-but comments in other places will get to me eventually.
+It works for the whole raid as long as you have it: nobody else needs the addon.
 
-### Limitations
-- Only one roll can be open at a time
-- Loot master corrections (ignored rolls, passes) are
-not synced to other players
-- Rolls the game hides from addons during chat lockdown
-are not listed
-- Specs are fetched one-at-a-time, and subject to server
-limits (need to send inspect request and be in range).
-They stay blank on WoW: Forever for now
+## Features
 
-### Major features
+- **Opens by itself** when the raid leader or an assistant links an item with the word "roll", for example
+  `/rw [Dragon's Call] ROLL`. In a party, the leader's party message does the same.
+- **One row per player**, best roll first. Only the first roll counts; extra rolls are listed beneath it.
+- **Main spec before off spec:** `/roll 100` ranks above any lower maximum, such as `/roll 99`.
+- **Ties:** tied players are highlighted, and *Announce Tie* asks those who still have to reroll.
+- **Passing:** players can type `pass` in party or raid chat.
+- **Corrections:** right-click a player to ignore a roll, mark a pass or announce the winner. Ignoring and
+  passing can be undone.
+- **Only group members count.** Rolls by bystanders are listed, but marked "Not in group".
+- Names in class color, item tooltips, automatic closing and a log to copy.
 
-- Listing and sorting all `/roll` results in group
-- Tracking the number rolled out of
-- Ranking main spec (`/roll 100`) over off spec (any lower
-number); only a player's first roll counts
-- Spotting ties for first place, listing the tie-break
-rerolls and announcing who still has to roll
-- Announcing the winner when closing, or by right-clicking them
-- Right-click a roll to ignore it or mark the player as passed
-- Passing by typing `pass` in party or raid chat
-- Opening a roll when the raid leader or an assistant (in a
-party, the leader) links one item with the word "roll"
-- Announcing loot rolls: `/rw` in a raid (raid chat if you are not the
-leader or an assistant), party chat in a party
-- A variety of customizable options
+## How to use it
 
-### Commands
+1. Type `/rt` to open the window.
+2. Link the item in chat with the word "roll", or drag it into the window and click **Open Roll**.
+3. When everyone has rolled, click **Close Roll**. The winner is announced in chat.
 
-*These can be opened with any of the addon aliases:*
-*`/rt`, `/rolltrack`, or `/erolltracker`.*
+To try it alone, leave your group and send `/say [item link] roll`.
 
-- `/rt`: toggles main window
-- `/rt help`, `h`, `?`: prints a list of available commands
-- `/rt config`, `opt`, `options`: opens the addon settings
-- `/rt close`: closes the current roll
-- `/rt clear`: clears the main window
-- `/rt reset`: reset all addon data
+| Command | |
+|---|---|
+| `/rt` | Shows or hides the window |
+| `/rt config` | Opens the options |
+| `/rt close` | Closes the current roll |
+| `/rt clear` | Clears the list |
+| `/rt reset` | Resets the list and all options |
+| `/rt help` | Lists the commands |
 
-### Minor features
+`/rolltrack` and `/erolltracker` work too.
 
-- Slash command (`/rt`) interface
-- Minimap button for quick access
-- Displaying spec and role indicators
-- Formatting names with class color
-- Highlighting out-of-bounds rolls
-- Drag-and-drop or shift-click items
-- Items can be dragged onto editbox
-- Parses valid plaintext to itemlinks
-- Option to only allow valid itemlinks
-- Tooltip preview of items
-- Option to automatically close rolls after a delay
-- Export logs of all items/rolls onscreen
-- Option to auto-export when history is cleared
-- Resizable window
-- Maximize by double-clicking titlebar / resize handle
+## Limitations
 
-*The project can be found on CurseForge [here][1].*
+- One item can be open at a time.
+- Corrections are not shared with other players who use the addon.
+- The game can hide chat from addons during some encounters. Rolls made then are not listed. This has not
+  been tested in dungeons and raids yet.
+- The separate instance chat of matchmade groups is not read.
+- The list is cleared when you log out or reload.
 
-*Download the latest release from GitHub [here][2].*
+## Feedback
 
-*A roadmap for future releases can be found [here][3].*
+Please report bugs and ideas as a
+[GitHub issue](https://github.com/salt-mountain/EasyRollTracker/issues). The exact rules for ranking, ties
+and passes are in [roll-rules.md](https://github.com/salt-mountain/EasyRollTracker/blob/main/docs/roll-rules.md).
 
-*Screenshots (including historical versions) hosted*
-*on Imgur [here][4].*
+## Credits
 
-*Latest CurseForge screenshots are [here][5].*
+This is a continuation of [Easy Roll Tracker](https://github.com/ErythroGuild/EasyRollTracker) by Ernest Gu
+(ErythroGuild), which was made for retail WoW and is also
+[on CurseForge](https://www.curseforge.com/wow/addons/easy-roll-tracker). It was ported to WoW: Forever, and
+the ranking, ties, passes and opening from chat were added. What changed is in the
+[changelog](https://github.com/salt-mountain/EasyRollTracker/blob/main/CHANGELOG.md). Thanks also to
+[everyone who helped with the original](https://github.com/salt-mountain/EasyRollTracker/blob/main/Acknowledgements.md).
 
-[1]: https://www.curseforge.com/wow/addons/easy-roll-tracker
-[2]: https://github.com/ErythroGuild/EasyRollTracker/releases/latest
-[3]: https://github.com/ErythroGuild/EasyRollTracker/milestones
-[4]: https://imgur.com/a/AZu9CpG
-[5]: https://www.curseforge.com/wow/addons/easy-roll-tracker/screenshots
-[6]: https://github.com/ErythroGuild/EasyRollTracker/issues/new
+Licensed under the
+[Mozilla Public License 2.0](https://github.com/salt-mountain/EasyRollTracker/blob/main/License.md), like the
+original.

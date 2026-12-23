@@ -2,6 +2,12 @@
 
 Newest first. Each entry: what we decided, what else we considered, and why.
 
+## 2026-12-23: Name and releases
+- **Decision:** publish as "Easy Roll Tracker Forever". The folder, commands and saved data keep their names. Publishing a GitHub release runs `.github/workflows/release.yml`, which packages the addon with BigWigsMods/packager and uploads it to CurseForge. This replaces `package.ps1`.
+- **Considered:** a name without "Forever", and uploading by hand.
+- **Why:** the original name is taken on CurseForge, and this addon only supports Forever. The packager supports Forever and is what most large addons use. Actions are pinned to a commit because they receive the upload key.
+- **LibDataBroker:** kept. Its repository states no license, but it was written to be embedded, and Deadly Boss Mods and WeakAuras also ship it from there.
+
 ## 2026-12-22: Rolls from outside the group
 - **Decision:** only rolls by members of the current raid or party count. Other rolls stay listed, marked "Not in group".
 - **Considered:** counting every roll, or hiding rolls from outsiders.
@@ -17,7 +23,7 @@ Newest first. Each entry: what we decided, what else we considered, and why.
 - **Decision:** WoW: Forever is the primary target, and the CurseForge listing will be for Forever. Replace ChatThrottleLib, LibDBIcon and CallbackHandler with current versions. Keep LibStub, LibDataBroker and LibWindow.
 - **Considered:** updating every library, or only ChatThrottleLib, the one known to be broken.
 - **Why:** the three have newer releases or packages that list Forever. LibDataBroker is already current, no need was found to change LibStub, and LibWindow's Forever release is still an alpha.
-- **Open:** LibDataBroker is marked "All Rights Reserved" on CurseForge. Clarify its license or remove it before publishing.
+- **LibDataBroker's license:** see 2026-12-23.
 
 ## 2026-12-22: Repository history
 - **Decision:** start with a single import commit of v2.3.1, in a standalone repository.

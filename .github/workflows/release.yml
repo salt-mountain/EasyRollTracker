@@ -1,0 +1,40 @@
+# Publishing a release on GitHub creates its tag, which packages the addon,
+# attaches the zip to that release and uploads it to CurseForge.
+# Tags containing "beta" or "alpha" are uploaded as that type.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write  # attach the zip to the release
+
+jobs:
+  release:
+    if: github.repository == 'salt-mountain/EasyRollTracker'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Tag must match the version in the .toc
+        run: |
+          version=$(sed -n 's/^## Version: *//p' EasyRollTracker/EasyRollTracker.toc | tr -d '\r')
+          case "$GITHUB_REF_NAME" in
+            "v$version"|"v$version"-*) ;;
+            *) echo "::error::Tag $GITHUB_REF_NAME does not match version $version"; exit 1 ;;
+          esac
+
+      - name: Check
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy lua5.1 lua-check
+          scripts/check.sh
+
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812  # v2.7.0
+        with:
+          pandoc: false
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
