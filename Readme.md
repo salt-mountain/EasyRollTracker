@@ -59,8 +59,10 @@ This is a continuation of [Easy Roll Tracker](https://github.com/ErythroGuild/Ea
 (ErythroGuild), which was made for retail WoW and is also
 [on CurseForge](https://www.curseforge.com/wow/addons/easy-roll-tracker). It was ported to WoW: Forever, and
 the ranking, ties, passes and starting rolls from chat were added. What changed is in the
-[changelog](https://github.com/salt-mountain/EasyRollTracker/blob/main/CHANGELOG.md). Thanks also to
-[everyone who helped with the original](https://github.com/salt-mountain/EasyRollTracker/blob/main/Acknowledgements.md).
+[changelog](https://github.com/salt-mountain/EasyRollTracker/blob/main/CHANGELOG.md).
+
+The original author's own thanks to their testers and helpers are kept in
+[Acknowledgements.md](https://github.com/salt-mountain/EasyRollTracker/blob/main/Acknowledgements.md).
 
 Licensed under the
 [Mozilla Public License 2.0](https://github.com/salt-mountain/EasyRollTracker/blob/main/License.md), like the
