@@ -2,9 +2,12 @@
 
 User-visible changes and why they were made. Newest first.
 
-## 3.1.0 (unreleased)
+## 3.1.0-beta1 (2026-12-23)
 
-Tested in-game solo, in a party and in a two-player raid group, not yet in a dungeon or raid instance. The ranking rules are in `docs/roll-rules.md`.
+First release for World of Warcraft: Forever.
+
+Tested in-game solo, in a party and in a two-player raid group, not yet in a dungeon or raid instance. The ranking rules are in
+[roll-rules.md](https://github.com/salt-mountain/EasyRollTracker/blob/main/docs/roll-rules.md).
 
 - Only a player's first roll counts. Repeat rolls are listed beneath it as extra rolls instead of
   appearing as separate entries, so the order of rolls can be seen.
@@ -38,9 +41,9 @@ Tested in-game solo, in a party and in a two-player raid group, not yet in a dun
   on an item and choose "Count this roll" to count it anyway.
 - Items the game has not loaded yet no longer keep a question mark icon after their data arrives.
 
-## 3.0.0 (unreleased)
+## 3.0.0 (not released separately)
 
-Version 3.0.0, based on ErythroGuild/EasyRollTracker v2.3.1. Not yet tested in-game.
+Version 3.0.0, based on ErythroGuild/EasyRollTracker v2.3.1.
 
 - Ported to World of Warcraft: Forever. Retail 8.3 is no longer supported.
 - Replaced game functions that Forever removed or deprecated, so the addon can load and run.

@@ -6,6 +6,7 @@
 ## DefaultState: Enabled
 ## LoadOnDemand: 0
 ## SavedVariables: EasyRollTrackerDB
+## X-Curse-Project-ID: 1896052
 
 # external libraries
 embeds.xml
