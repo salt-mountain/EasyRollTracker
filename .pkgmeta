@@ -13,4 +13,4 @@ ignore:
   - ref
   - scripts
   - tests
-  - Readme.md
+  - README.md
