@@ -65,5 +65,5 @@ The original author's own thanks to their testers and helpers are kept in
 [Acknowledgements.md](https://github.com/salt-mountain/EasyRollTracker/blob/main/Acknowledgements.md).
 
 Licensed under the
-[Mozilla Public License 2.0](https://github.com/salt-mountain/EasyRollTracker/blob/main/LICENSE.md), like the
+[Mozilla Public License 2.0](https://github.com/salt-mountain/EasyRollTracker/blob/main/LICENSE), like the
 original.
