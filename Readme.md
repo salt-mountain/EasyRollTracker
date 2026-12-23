@@ -31,7 +31,8 @@ rerolls and announcing who still has to roll
 - Passing by typing `pass` in party or raid chat
 - Opening a roll when the raid leader or an assistant (in a
 party, the leader) links one item with the word "roll"
-- Announcing loot rolls: `/rw` in a raid, party chat in a party
+- Announcing loot rolls: `/rw` in a raid (raid chat if you are not the
+leader or an assistant), party chat in a party
 - A variety of customizable options
 
 ### Commands

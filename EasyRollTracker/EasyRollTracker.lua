@@ -440,7 +440,9 @@ local function StartRoll(item, own)
 	if own and EasyRollTrackerDB.options.autoCloseRoll then
 		C_Timer.After(EasyRollTrackerDB.options.autoCloseDelay, function()
 			if eRollTracker.history.current == block then
-				eRollTracker.CloseRoll(false)	-- a mistaken roll may still need correcting
+				-- No winner, since a mistaken roll may still need correcting. No
+				-- message when solo: the game blocks /say without a click.
+				eRollTracker.CloseRoll(false, not IsInGroup())
 			end
 		end)
 	end
@@ -450,7 +452,9 @@ end
 local function Announce(message)
 	local channel = "SAY"
 	if IsInRaid() then
-		channel = "RAID_WARNING"
+		-- only the leader and assistants can send raid warnings
+		channel = (UnitIsGroupLeader("player") or UnitIsGroupAssistant("player"))
+			and "RAID_WARNING" or "RAID"
 	elseif IsInGroup() then
 		channel = "PARTY"
 	end
@@ -672,7 +676,7 @@ function eRollTracker_OpenRoll()
 	ChatThrottleLib:SendAddonMessage("ALERT", "eRollTrack", "<v1>H:" .. item, "RAID")
 end
 
-function eRollTracker.CloseRoll(namewinner)
+function eRollTracker.CloseRoll(namewinner, silent)
 	local block = CloseItem(eRollTracker.history)
 	if block == nil then
 		return
@@ -680,7 +684,9 @@ function eRollTracker.CloseRoll(namewinner)
 	ChatThrottleLib:SendAddonMessage("ALERT", "eRollTrack", "<v1>S:", "RAID")
 	ClearItem()
 	Render()
-	-- Last, since the game may block chat sent by the auto-close timer.
+	if silent then
+		return
+	end
 	local winner = namewinner and GetWinner(block)
 	Announce("Closed roll for " .. block.item
 		.. (winner and (". Winner: " .. WinnerText(winner) .. ".") or ""))
