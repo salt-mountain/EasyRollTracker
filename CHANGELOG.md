@@ -4,7 +4,7 @@ User-visible changes and why they were made. Newest first.
 
 ## 3.1.0 (unreleased)
 
-Tested in-game solo and in a party, not yet in a raid or dungeon. The ranking rules are in `docs/roll-rules.md`.
+Tested in-game solo, in a party and in a two-player raid group, not yet in a dungeon or raid instance. The ranking rules are in `docs/roll-rules.md`.
 
 - Only a player's first roll counts. Repeat rolls are listed beneath it as extra rolls instead of
   appearing as separate entries, so the order of rolls can be seen.
