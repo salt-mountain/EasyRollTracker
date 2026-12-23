@@ -13,6 +13,9 @@ How the addon decides who is ahead for an item. Agreed 2026-12-22.
   Use Open Roll if the same item dropped twice.
 - Chat only opens items. Close with the button, `/rt close`, auto-close or by opening another item.
 - Opening another item closes the current one.
+- Only the leader and assistants open and close rolls in other players' windows. Whoever opened a roll
+  can also announce its closing, tie or winner in chat. For anyone else, Close Roll closes it in their
+  own window, without a message.
 - When not in a group, the player's own `/say` works for both this and passing, for testing.
 - **Once an item is closed with a clear leader, rolling is done.** Later rolls are listed below the
   divider and change nothing.
@@ -28,6 +31,9 @@ How the addon decides who is ahead for an item. Agreed 2026-12-22.
 - **Main spec:** the maximum equals the one set in the options (100 by default).
 - **Off spec:** any lower maximum, such as `/roll 99`.
 - **Invalid:** a higher maximum. It is listed, flagged, and never counts.
+- Only members of the current raid or party count; when solo, only the player. Other rolls are listed as
+  "Not in group". On an item they are crossed out, and the loot master can choose "Count this roll",
+  which also counts that player's later rolls for it.
 
 ## Ranking
 1. Main spec, highest first.
@@ -64,7 +70,7 @@ Both can be undone, stay visible, and are labelled in the exported log. They are
 
 ## Announcing a tie
 A button, active only while first place is tied, names the players who still have to
-reroll and asks them to roll again.
+reroll and asks them to roll again. After a tied tie-break it shows that roll, not the first one.
 Nothing is sent without a click. It uses the same channels as opening a roll.
 
 ## Announcing the winner

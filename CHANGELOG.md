@@ -4,7 +4,7 @@ User-visible changes and why they were made. Newest first.
 
 ## 3.1.0 (unreleased)
 
-Not yet tested in-game. The ranking rules are in `docs/roll-rules.md`.
+Tested in-game solo and in a party, not yet in a raid or dungeon. The ranking rules are in `docs/roll-rules.md`.
 
 - Only a player's first roll counts. Repeat rolls are listed beneath it as extra rolls instead of
   appearing as separate entries, so the order of rolls can be seen.
@@ -29,10 +29,13 @@ Not yet tested in-game. The ranking rules are in `docs/roll-rules.md`.
   the leader, does so later or again. Auto-close leaves the name out so mistakes can be corrected first.
 - In a raid, announcements go to raid chat if you cannot send raid warnings.
 - Auto-close no longer causes an error outside a group. It closes the roll without a chat message there.
+- "Close Roll" by someone who neither opened the roll nor leads the group only affects their own window.
+  It used to announce the closing to the group although nobody else's addon closed it.
 - Exported logs show the list in display order, with labels.
 - Clicking into the item box or the exported log no longer causes an error.
-- Known limitation: a roll by someone outside your group still counts. Right-click it and choose "Don't
-  count this roll".
+- Only rolls by members of your raid or party count. Others are listed as "Not in group"; right-click one
+  on an item and choose "Count this roll" to count it anyway.
+- Items the game has not loaded yet no longer keep a question mark icon after their data arrives.
 
 ## 3.0.0 (unreleased)
 

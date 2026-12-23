@@ -22,6 +22,13 @@ local const_kindlabel = {
 	pass		= "Passed",
 }
 
+local function KindLabel(item)
+	if item.kind == "ignored" and item.event.outsider then
+		return "Not in group"
+	end
+	return const_kindlabel[item.kind]
+end
+
 local function NewHistory()
 	return { blocks = {}, players = {} }
 end
@@ -65,14 +72,29 @@ local function GetStatus(block, name)
 	end
 end
 
--- `maxroll` is only used for rolls made with nothing open.
-local function RecordRoll(history, name, roll, max, maxroll)
+-- Whether the loot master chose to count a roll by this outsider.
+local function IsAdmitted(session, name)
+	for _, event in ipairs(session.log) do
+		if event.name == name and event.outsider and not event.ignored then
+			return true
+		end
+	end
+	return false
+end
+
+-- `maxroll` is only used for rolls made with nothing open. Rolls by an
+-- `outsider` start out ignored, until the loot master counts one of them.
+local function RecordRoll(history, name, roll, max, maxroll, outsider)
 	local block = history.current
 	if block == nil and history.last and GetStatus(history.last, name) == "waiting" then
 		block = history.last
 	end
 	if block then
-		AddRoll(block.session, name, roll, max)
+		local admitted = outsider and IsAdmitted(block.session, name)
+		local event = AddRoll(block.session, name, roll, max)
+		if outsider then
+			event.outsider, event.ignored = true, not admitted or nil
+		end
 		return
 	end
 
@@ -81,7 +103,8 @@ local function RecordRoll(history, name, roll, max, maxroll)
 		loose = { rolls = {}, maxroll = maxroll }
 		table.insert(history.blocks, loose)
 	end
-	table.insert(loose.rolls, { name = name, roll = roll, max = max, index = #loose.rolls + 1 })
+	table.insert(loose.rolls, { name = name, roll = roll, max = max, index = #loose.rolls + 1,
+		outsider = outsider })
 end
 eRollTracker.ext.RecordRoll = RecordRoll
 
@@ -113,12 +136,13 @@ local function GetTie(history)
 	local waiting = {}
 	for _, player in ipairs(GetStandings(block.session).players) do
 		if player.status == "waiting" then
+			local roll, max	-- of the first roll, or the last tie-break
 			for _, item in ipairs(player.events) do
-				if item.kind == "first" then
-					table.insert(waiting,
-						{ name = player.name, roll = item.event.roll, max = item.event.max })
+				if item.kind == "first" or item.kind == "tiebreak" then
+					roll, max = item.event.roll, item.event.max
 				end
 			end
+			table.insert(waiting, { name = player.name, roll = roll, max = max })
 		end
 	end
 	if #waiting > 0 then
@@ -204,7 +228,7 @@ local function ItemRows(history, block, rows)
 		elseif player.status == "passed" then
 			row.label = "Passed"
 		else
-			row.label = const_kindlabel[main.kind]
+			row.label = KindLabel(main)
 		end
 
 		for _, item in ipairs(player.events) do
@@ -215,7 +239,7 @@ local function ItemRows(history, block, rows)
 				elseif item.kind == "ignored" and item.event.roll == nil then
 					sub.label = "Ignored pass"
 				else
-					sub.label = const_kindlabel[item.kind]
+					sub.label = KindLabel(item)
 				end
 			end
 		end
@@ -246,7 +270,8 @@ local function LooseRows(block, rows)
 			roll = roll.roll,
 			max = roll.max,
 			maxroll = block.maxroll,
-			label = roll.max > block.maxroll and const_kindlabel.invalid or nil,
+			label = roll.outsider and "Not in group"
+				or roll.max > block.maxroll and const_kindlabel.invalid or nil,
 		})
 	end
 end

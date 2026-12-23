@@ -174,4 +174,35 @@ assert(ext.RecordPass(history, "C") == false)	-- settled: the loot master marks 
 ext.TogglePass(row("C", "first"))
 winner("B (40)")
 
+-- a repeated tie is announced with the latest roll
+local function tie(want)
+	local _, waiting = ext.GetTie(history)
+	assert(waiting and waiting[1].roll == want, waiting and waiting[1].roll)
+end
+new()
+open(itemA)
+roll("A", 1, 2)
+roll("B", 1, 2)
+tie(1)
+roll("A", 2, 2)
+tie(1)	-- B has not rerolled yet
+roll("B", 2, 2)
+tie(2)
+
+-- rolls by outsiders only count if the loot master says so
+new()
+open(itemA)
+ext.RecordRoll(history, "X", 99, 100, 100, true)
+roll("A", 50)
+expect("[A], A 50 Leader, X 99 Not in group")
+ext.ToggleIgnored(row("X"))
+expect("[A], X 99 Leader, A 50")
+roll("B", 99)
+ext.RecordRoll(history, "X", 70, 100, 100, true)	-- once counted, their tie-break is too
+roll("B", 7)
+expect("[A], X 99 Leader, +X 70 Tie-break 1, B 99, +B 7 Tie-break 1, A 50")
+new()
+ext.RecordRoll(history, "X", 99, 100, 100, true)
+expect("X 99 Not in group")
+
 print("history_test: OK")

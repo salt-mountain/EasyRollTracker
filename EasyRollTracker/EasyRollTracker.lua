@@ -95,11 +95,15 @@ local const_roleicon = {
 	DAMAGER	= CreateAtlasMarkup("roleicon-tiny-dps"),
 	NONE	= "",
 }
--- Normalized full name of a unit, or nil.
+-- Normalized full name of a unit, or nil. The second value tells whether there is
+-- a name that cannot be read (yet).
 local function GetFullName(unit)
 	local first, surname = UnitName(unit)
 	-- comparing secret values raises errors
-	if first == nil or issecretvalue(first) or issecretvalue(surname) then
+	if issecretvalue(first) or issecretvalue(surname) or first == UNKNOWNOBJECT then
+		return nil, true
+	end
+	if first == nil then
 		return nil
 	end
 	if surname and surname ~= "" then
@@ -108,18 +112,23 @@ local function GetFullName(unit)
 	return NormalizeName(first)
 end
 
--- Unit token of the player or group member with this name, or nil.
+-- Unit token of the player or group member with this name, or nil. The second value
+-- tells whether they might be a member whose name cannot be read.
 local function FindUnit(name)
 	name = NormalizeName(name)
-	if GetFullName("player") == name then
+	local own, unsure = GetFullName("player")
+	if own == name then
 		return "player"
 	end
 	local prefix = IsInRaid() and "raid" or "party"
 	for i = 1, GetNumGroupMembers() do
-		if GetFullName(prefix .. i) == name then
+		local member, hidden = GetFullName(prefix .. i)
+		if member == name then
 			return prefix .. i
 		end
+		unsure = unsure or hidden
 	end
+	return nil, unsure
 end
 
 local function ParseRollText(text)
@@ -381,12 +390,24 @@ local function AcquireRow(row)
 	return frame
 end
 
+local function IsLeaderOrAssistant()
+	return UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")
+end
+
+-- Whether this player may tell the group about an item: their own rolls, or any
+-- as leader or assistant. Other clients only obey those two.
+local function CanSpeakFor(block)
+	return block.own or not IsInGroup() or IsLeaderOrAssistant()
+end
+
 -- The announce button takes space from the list only while there is a tie, or a
--- winner of the last closed item.
+-- winner of the last closed item, that this player may announce.
 local function UpdateAnnounceButton()
 	local history = eRollTracker.history
 	local tied = GetTie(history) ~= nil
-	local shown = tied or (history.last ~= nil and GetWinner(history.last) ~= nil)
+	local block = history.current or history.last
+	local shown = block ~= nil and CanSpeakFor(block)
+		and (tied or (not block.open and GetWinner(block) ~= nil))
 	eRollTrackerFrame_ButtonAnnounce:SetText(tied and "Announce Tie" or "Announce Winner")
 	eRollTrackerFrame_ButtonAnnounce:SetShown(shown)
 	eRollTrackerFrame_Scroll:SetPoint("BOTTOM",
@@ -453,8 +474,7 @@ local function Announce(message)
 	local channel = "SAY"
 	if IsInRaid() then
 		-- only the leader and assistants can send raid warnings
-		channel = (UnitIsGroupLeader("player") or UnitIsGroupAssistant("player"))
-			and "RAID_WARNING" or "RAID"
+		channel = IsLeaderOrAssistant() and "RAID_WARNING" or "RAID"
 	elseif IsInGroup() then
 		channel = "PARTY"
 	end
@@ -486,8 +506,10 @@ function eRollTracker_OnLoad(self)
 	self:RegisterEvent("ADDON_LOADED")
 	self:RegisterEvent("RAID_ROSTER_UPDATE")
 	self:RegisterEvent("GROUP_ROSTER_UPDATE")
+	self:RegisterEvent("PARTY_LEADER_CHANGED")
 	self:RegisterEvent("CHAT_MSG_SYSTEM")
 	self:RegisterEvent("INSPECT_READY")
+	self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 	self:RegisterEvent("CHAT_MSG_SAY")
 	self:RegisterEvent("CHAT_MSG_PARTY")
 	self:RegisterEvent("CHAT_MSG_PARTY_LEADER")
@@ -681,10 +703,13 @@ function eRollTracker.CloseRoll(namewinner, silent)
 	if block == nil then
 		return
 	end
-	ChatThrottleLib:SendAddonMessage("ALERT", "eRollTrack", "<v1>S:", "RAID")
+	local speak = CanSpeakFor(block)
+	if speak then
+		ChatThrottleLib:SendAddonMessage("ALERT", "eRollTrack", "<v1>S:", "RAID")
+	end
 	ClearItem()
 	Render()
-	if silent then
+	if silent or not speak then
 		return
 	end
 	local winner = namewinner and GetWinner(block)
@@ -748,7 +773,7 @@ function eRollTracker_ShowRowMenu(frame)
 	MenuUtil.CreateContextMenu(frame, function(_, root)
 		root:CreateTitle(row.name)
 		local winner = GetWinner(row.block)
-		if winner and winner.name == row.name then
+		if winner and winner.name == row.name and CanSpeakFor(row.block) then
 			root:CreateButton("Announce winner", function()
 				-- standings may have changed while the menu was open
 				local now = GetWinner(row.block)
@@ -787,7 +812,10 @@ function eRollTracker.events:RAID_ROSTER_UPDATE()
 	-- print("raid roster update")
 end
 function eRollTracker.events:GROUP_ROSTER_UPDATE()
-	-- print("group roster update")
+	UpdateAnnounceButton()	-- the leader may have changed
+end
+function eRollTracker.events:PARTY_LEADER_CHANGED()
+	UpdateAnnounceButton()
 end
 
 -- Event: CHAT_MSG_ADDON
@@ -908,12 +936,28 @@ function eRollTracker.events:CHAT_MSG_SYSTEM(...)
 	if issecretvalue(text) then return end
 	local isRoll, player, roll, max = ParseRollText(text)
 	if isRoll then
-		local unit = FindUnit(player)
+		local unit, unsure = FindUnit(player)
 		local name = unit and GetFullName(unit) or NormalizeName(player)
 		NotePlayer(name, unit)
 		RecordRoll(eRollTracker.history, name, tonumber(roll), tonumber(max),
-			EasyRollTrackerDB.options.maxRollThreshold)
+			EasyRollTrackerDB.options.maxRollThreshold, unit == nil and not unsure)
 		Render()
+	end
+end
+
+-- Event: GET_ITEM_INFO_RECEIVED
+-- Items this client has not seen yet load late: fill in their icon and quality.
+function eRollTracker.events:GET_ITEM_INFO_RECEIVED(itemID, success)
+	if not success then return end	-- asking again would repeat the event forever
+	local pattern = "|Hitem:" .. itemID .. "%f[%D]"
+	if eRollTracker.item and eRollTracker.item:find(pattern) then
+		UpdateItemIcon()
+	end
+	for _, block in ipairs(eRollTracker.history.blocks) do
+		if block.item and block.item:find(pattern) then
+			Render()
+			return
+		end
 	end
 end
 
