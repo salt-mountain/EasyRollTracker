@@ -1,7 +1,7 @@
 # Port to WoW: Forever
 
 Findings from 2026-12-22. "Export" is the API list in Atraeau/WoW-Addons, taken from Forever
-1.60.1 build 70790 on 2026-11-05. Nothing here has been tested in-game.
+1.60.1 build 70790 on 2026-11-05. In-game results are listed separately below.
 
 ## Confirmed against the export
 
@@ -21,6 +21,8 @@ All events the addon registers exist in the export.
 ## Confirmed in-game by the user, 2026-12-22
 - Interface number is 16001.
 - A solo `/roll` prints `Cormack Stormhammer rolls 27 (1-100)`: first name, space, surname.
+- Rolls in a party and in a two-player raid group are read and matched to members (2026-12-23).
+- Tested in a raid, no changes needed (2026-12-25).
 
 ## Found in Blizzard's Forever UI source
 Source: https://github.com/Gethe/wow-ui-source, branch `forever`, 1.60.1.71542.
@@ -41,8 +43,7 @@ Source: https://github.com/Gethe/wow-ui-source, branch `forever`, 1.60.1.71542.
 ## Still open
 - Specs: our table holds retail specialization IDs, so the tag stays blank. Idea: show the talent
   tree with the most points instead. Not confirmed that addons can read it.
-- The text of a `/roll` message in a party and in a raid.
-- Whether rolls can be read in dungeons and raids, during and after a boss fight.
+- Whether rolls can be read during a boss fight. The raid test did not record this separately.
 
 ## Publishing on CurseForge
 - Needs a unique name, English summary and description, license, category, a 400x400 logo that
@@ -50,6 +51,7 @@ Source: https://github.com/Gethe/wow-ui-source, branch `forever`, 1.60.1.71542.
 - Forks are allowed if the license permits. Credit and link the original, say what changed, and
   do not copy its description.
 - Releases: set the version in the `.toc` and date the `CHANGELOG.md` heading, then publish a GitHub release
-  with a new tag such as `v3.1.0` or `v3.1.0-beta1`. The Action does the rest. It needs the repository secret
+  with a new tag such as `v3.1.0` or `v3.1.0-beta1`. The Action does the rest, and replaces the release's notes with
+  `CHANGELOG.md`. Pushing a `v*` tag alone also works. It needs the repository secret
   `CF_API_KEY` and `## X-Curse-Project-ID` in the `.toc`.
 - BigWigsMods/packager uploads interface 16001 as a Forever version.

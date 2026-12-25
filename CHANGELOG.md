@@ -2,16 +2,16 @@
 
 User-visible changes and why they were made. Newest first.
 
-## 3.1.0-beta1 (2026-12-23)
+## 3.1.0 (2026-12-25)
 
 First release for World of Warcraft: Forever.
 
-Tested in-game solo, in a party and in a two-player raid group, not yet in a dungeon or raid instance. The ranking rules are in
+Tested in-game solo, in a party and in a raid. The ranking rules are in
 [roll-rules.md](https://github.com/salt-mountain/EasyRollTracker/blob/main/docs/roll-rules.md).
 
 - Only a player's first roll counts. Repeat rolls are listed beneath it as extra rolls instead of
   appearing as separate entries, so the order of rolls can be seen.
-- Main spec (the maximum set in the options) ranks above off spec (any lower maximum). Rolls with a
+- Main spec (the "Highlight roll threshold" in the options) ranks above off spec (any lower maximum). Rolls with a
   higher maximum are listed as "Too high" and never count.
 - The leader is marked. A tie for first place is marked "Tie" or "Reroll", rerolls are shown as
   tie-breaks, and an "Announce Tie" button appears to ask the remaining players to roll again. A tie
