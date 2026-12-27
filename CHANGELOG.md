@@ -2,6 +2,18 @@
 
 User-visible changes and why they were made. Newest first.
 
+## 3.1.1 (unreleased)
+
+- An empty box in the options keeps its previous value. An empty roll maximum used to mark every roll
+  "Too high", and an empty auto-close delay closed rolls at once. If this happened to you, the default
+  returns when you log in.
+- "Highlight roll threshold" in the options is now called "Main spec roll maximum", which is what it sets.
+- The addon calls itself "Easy Roll Tracker Forever" in the game too.
+- `/rt reset` shows a hidden minimap button again right away, and the button's position is saved after a reset.
+  It also closes the options window, which still showed the old settings.
+- Right-clicking the minimap button while the options are open no longer keeps the main window from
+  returning afterwards.
+
 ## 3.1.0 (2026-12-25)
 
 First release for World of Warcraft: Forever.

@@ -34,12 +34,19 @@ end
 
 function eRollTrackerFrame_Options_OnAccept(self, button, down)
 	local window = self:GetParent()
+	local maxroll = window.maxRollThreshold.editbox:GetNumber()
+	local delay = window.autoCloseDelay.editbox:GetNumber()
 
 	EasyRollTrackerDB.ldbicon.hide = not window.showMinimapButton:GetChecked()
-	EasyRollTrackerDB.options.maxRollThreshold = window.maxRollThreshold.editbox:GetNumber()
+	-- An empty box reads as 0, which works for neither: keep the previous value.
+	if maxroll > 0 then
+		EasyRollTrackerDB.options.maxRollThreshold = maxroll
+	end
 	EasyRollTrackerDB.options.onlyAllowValidItems = window.onlyAllowValidItems:GetChecked()
 	EasyRollTrackerDB.options.autoCloseRoll = window.autoCloseRoll:GetChecked()
-	EasyRollTrackerDB.options.autoCloseDelay = window.autoCloseDelay.editbox:GetNumber()
+	if delay > 0 then
+		EasyRollTrackerDB.options.autoCloseDelay = delay
+	end
 	EasyRollTrackerDB.options.exportOnClear = window.exportOnClear:GetChecked()
 
 	if EasyRollTrackerDB.ldbicon.hide then

@@ -246,8 +246,10 @@ local function ResetAddonData(isAcceptCallback)
 		eRollTrackerFrame:SetPoint("CENTER")
 		eRollTrackerFrame:SetSize(250, 320)
 	
+		eRollTrackerFrame_Options:Hide()	-- it still shows the old settings
 		LibWindow.RegisterConfig(eRollTrackerFrame, EasyRollTrackerDB.libwindow)
 		LibWindow.SavePosition(eRollTrackerFrame)
+		LibDBIcon:Refresh("Easy Roll Tracker Icon", EasyRollTrackerDB.ldbicon)
 	
 		eRollTrackerFrame:Hide()
 	end
@@ -566,23 +568,12 @@ end
 
 -- Open the Interface settings menu to the panel for this AddOn.
 function eRollTracker_ShowOptions()
+	if eRollTrackerFrame_Options:IsShown() then
+		return
+	end
 	eRollTracker.wasMainWindowShown = eRollTrackerFrame:IsShown()
 	eRollTrackerFrame:Hide()
-	eRollTrackerFrame_Options:HookScript("OnHide", function()
-		if eRollTracker.wasMainWindowShown then
-			eRollTrackerFrame:Show()
-		end
-	end)
-	eRollTrackerFrame:HookScript("OnShow", function()
-		if eRollTrackerFrame_Options:IsShown() then
-			eRollTracker.wasMainWindowShown = true
-			eRollTrackerFrame:Hide()
-		end
-	end)
-
-	if eRollTrackerFrame_Options:IsShown() == false then
-		eRollTrackerFrame_Options:Show()
-	end
+	eRollTrackerFrame_Options:Show()
 end
 
 -- Show the export logs window (fully populated).
@@ -974,7 +965,8 @@ function eRollTracker.events:ADDON_LOADED(...)
 		if EasyRollTrackerDB.options == nil then
 			EasyRollTrackerDB.options = {}
 		end
-		if EasyRollTrackerDB.options.maxRollThreshold == nil then
+		-- 3.1.0 and earlier saved an empty number box as 0
+		if (EasyRollTrackerDB.options.maxRollThreshold or 0) == 0 then
 			EasyRollTrackerDB.options.maxRollThreshold = 100
 		end
 		if EasyRollTrackerDB.options.onlyAllowValidItems == nil then
@@ -983,7 +975,7 @@ function eRollTracker.events:ADDON_LOADED(...)
 		if EasyRollTrackerDB.options.autoCloseRoll == nil then
 			EasyRollTrackerDB.options.autoCloseRoll = false
 		end
-		if EasyRollTrackerDB.options.autoCloseDelay == nil then
+		if (EasyRollTrackerDB.options.autoCloseDelay or 0) == 0 then
 			EasyRollTrackerDB.options.autoCloseDelay = 150
 		end
 		if EasyRollTrackerDB.options.exportOnClear == nil then
@@ -998,6 +990,19 @@ function eRollTracker.events:ADDON_LOADED(...)
 		end
 		LibWindow.RegisterConfig(eRollTrackerFrame, EasyRollTrackerDB.libwindow)
 		LibWindow.RestorePosition(eRollTrackerFrame)
+
+		-- The main window makes way for the options window, and returns after it.
+		eRollTrackerFrame_Options:HookScript("OnHide", function()
+			if eRollTracker.wasMainWindowShown then
+				eRollTrackerFrame:Show()
+			end
+		end)
+		eRollTrackerFrame:HookScript("OnShow", function()
+			if eRollTrackerFrame_Options:IsShown() then
+				eRollTracker.wasMainWindowShown = true
+				eRollTrackerFrame:Hide()
+			end
+		end)
 
 		-- LDBIcon: minimap button
 		local name_LDB_icon = "Easy Roll Tracker Icon"
@@ -1017,7 +1022,7 @@ function eRollTracker.events:ADDON_LOADED(...)
 			type = "launcher",
 			icon = const_path_icon_LDB,
 			tocname = "EasyRollTracker",
-			label = "Easy Roll Tracker",
+			label = "Easy Roll Tracker Forever",
 			OnTooltipShow = MinimapTooltip,
 			OnClick = function(frame, button)
 				if button == "LeftButton" then
@@ -1062,9 +1067,7 @@ end
 -- Popup Dialogs --
 -------------------
 local const_text_confirmReset =
-	"This will reset all " ..
-	Colorize("Easy", const_colortable["Erythro"]) ..
-	" Roll Tracker data.".. "|n" ..
+	"This will reset all " .. const_text_addonname .. " data." .. "|n" ..
 	"Are you sure?"
 StaticPopupDialogs["EASYROLLTRACKER_RESET"] = {
 	showAlert = true,
@@ -1081,8 +1084,7 @@ StaticPopupDialogs["EASYROLLTRACKER_RESET"] = {
 
 local const_text_chatPrefixFull =
 	"All chat prefix slots have been registered." .. "|n" ..
-	Colorize("Easy", const_colortable["Erythro"]) ..
-	" Roll Tracker can no longer sync your display" .. "|n" ..
+	const_text_addonname .. " can no longer sync your display" .. "|n" ..
 	"with the rest of the raid."
 StaticPopupDialogs["EASYROLLTRACKER_CHATPREFIXFULL"] = {
 	showAlert = true,

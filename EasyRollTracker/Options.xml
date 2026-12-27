@@ -25,7 +25,7 @@
 				</Texture>
 				<FontString name="$parent_Title" inherits="GameFontNormal"
 					parentKey="title"
-					text="Easy Roll Tracker Options">
+					text="Easy Roll Tracker Forever Options">
 					<Anchors><Anchor point="TOP" y="-8"/></Anchors>
 				</FontString>
 			</Layer>
@@ -93,7 +93,7 @@
 				<Layers>
 					<Layer level="OVERLAY">
 						<FontString name="$parent_Label" inherits="GameFontNormal"
-							text="Highlight roll threshold:">
+							text="Main spec roll maximum:">
 							<Anchors><Anchor point="LEFT" x="4"/></Anchors>
 						</FontString>
 					</Layer>
