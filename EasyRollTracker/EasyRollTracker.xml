@@ -31,7 +31,7 @@
 				</Texture>
 				<FontString name="$parent_Title" inherits="GameFontNormal"
 					parentKey="title"
-					text="Easy Roll Tracker v#.#.#">
+					text="Easy Roll Tracker Forever v#.#.#">
 					<Anchors><Anchor point="TOP" y="-8"/></Anchors>
 				</FontString>
 				<Texture name="$parent_TitleHitbox">

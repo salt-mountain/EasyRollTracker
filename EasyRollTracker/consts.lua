@@ -15,7 +15,7 @@ local Colorize = eRollTracker.ext.Colorize
 -- Constants --
 ---------------
 local const_text_addonname =
-	Colorize("Easy", const_colortable["Erythro"]) .. " Roll Tracker"
+	Colorize("Easy", const_colortable["Erythro"]) .. " Roll Tracker Forever"
 local const_version = "v" .. C_AddOns.GetAddOnMetadata("EasyRollTracker", "Version")
 local const_time_doubleclick = 0.500	-- Windows' default value
 local const_frame_size_ignore = 2.0		-- threshold for counting frame sizes as equal
