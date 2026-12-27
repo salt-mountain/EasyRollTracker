@@ -36,13 +36,13 @@ Source: https://github.com/Gethe/wow-ui-source, branch `forever`, 1.60.1.71542.
   during a chat lockdown. Blizzard's `SecretPredicatesDocumentation.lua` lists boss encounters,
   challenge modes, PvP matches and "communication-restricted" maps "such as a dungeon or raid".
   In practice, rolls were still readable during a boss fight in a raid instance (see above).
-- Talents: Blizzard's Inspect Talents button uses `NotifyInspect` and `INSPECT_READY`, as we do.
+- Talents: Blizzard's Inspect Talents button uses `NotifyInspect` and `INSPECT_READY`.
   The points in each tree are shown from the inspected trait config
   (`Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID`). Forever seems to have one spec ID per class.
 
 ## Still open
-- Specs: our table holds retail specialization IDs, so the tag stays blank. Idea: show the talent
-  tree with the most points instead. Not confirmed that addons can read it.
+- Specs: the spec tag was removed, because its table held retail specialization IDs and it always stayed
+  blank. Idea: show the talent tree with the most points instead. Not confirmed that addons can read it.
 
 ## Publishing on CurseForge
 - Needs a unique name, English summary and description, license, category, a 400x400 logo that

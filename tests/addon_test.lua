@@ -15,16 +15,16 @@ Frame.__index = function(self, key)
 	elseif key:find("^%u") then
 		return function() end
 	end
-	local child = setmetatable({ parent = self, scripts = {} }, Frame)
+	local child = setmetatable({ parent = self, scripts = {}, points = {} }, Frame)
 	rawset(self, key, child)
 	return child
 end
-local function NewFrame() return setmetatable({ scripts = {}, shown = false, text = "" }, Frame) end
+local function NewFrame() return setmetatable({ scripts = {}, shown = false, value = "", points = {} }, Frame) end
 function Frame:GetParent() return rawget(self, "parent") end
-function Frame:SetText(text) self.text = text end
-function Frame:GetText() return rawget(self, "text") end
-function Frame:SetNumber(number) self.text = tostring(number) end
-function Frame:GetNumber() return tonumber(self.text) or 0 end	-- 0 when empty
+function Frame:SetText(text) self.value = text end
+function Frame:GetText() return rawget(self, "value") end
+function Frame:SetNumber(number) self.value = tostring(number) end
+function Frame:GetNumber() return tonumber(self.value) or 0 end	-- 0 when empty
 function Frame:SetChecked(checked) self.checked = checked end
 function Frame:GetChecked() return rawget(self, "checked") end
 function Frame:HookScript(name, handler)
@@ -42,8 +42,27 @@ end
 function Frame:Show() self:SetShown(true) end
 function Frame:Hide() self:SetShown(false) end
 function Frame:IsShown() return rawget(self, "shown") == true end
-function Frame:GetVerticalScroll() return 0 end
-function Frame:GetVerticalScrollRange() return 0 end
+function Frame:SetParent(parent) self.parent = parent end
+function Frame:ClearAllPoints() self.points = {} end
+local function DependsOn(frame, other, visited)
+	if frame == other then return true end
+	visited[frame] = true
+	for _, anchor in pairs(frame.points) do
+		if not visited[anchor] and DependsOn(anchor, other, visited) then return true end
+	end
+	return false
+end
+function Frame:SetPoint(point, to)
+	if type(to) == "table" then
+		assert(not DependsOn(to, self, {}), "circular anchors")	-- an error in the game too
+		self.points[point] = to
+	end
+end
+local scroll, scrollrange, layouts = 0, 0, 0
+function Frame:Layout() layouts = layouts + 1 end
+function Frame:GetVerticalScroll() return scroll end
+function Frame:SetVerticalScroll(value) scroll = value end
+function Frame:GetVerticalScrollRange() return scrollrange end
 
 -- Frames from the XML files.
 setmetatable(_G, { __index = function(_, key)
@@ -74,15 +93,31 @@ end
 function UnitIsUnit(a, b) return UnitGUID(a) == UnitGUID(b) end
 function UnitIsGroupLeader(unit) return role(unit) == "leader" end
 function UnitIsGroupAssistant(unit) return role(unit) == "assistant" end
-function UnitClassBase() return "WARRIOR" end
-function UnitGroupRolesAssigned() return "NONE" end
-function NotifyInspect() end
+function UnitClassBase(unit) return members[unit].class or "WARRIOR" end
+function UnitGroupRolesAssigned(unit) return members[unit].duty or "NONE" end
 function issecretvalue() return false end
 function GetTime() return 0 end
-function CreateAtlasMarkup() return "" end
+function CreateAtlasMarkup(atlas) return atlas end
 function StaticPopup_Show() end
+-- Reuses frames, last released first. Releasing one hides it and clears its anchors.
+local acquired, inuse = 0, 0
 function CreateFramePool()
-	return { Acquire = NewFrame, ReleaseAll = function() end }
+	local pool, free, active = {}, {}, {}
+	function pool:Acquire()
+		acquired, inuse = acquired + 1, inuse + 1
+		local frame = table.remove(free) or NewFrame()
+		active[frame] = true
+		return frame
+	end
+	function pool:Release(frame)
+		assert(active[frame], "not in use")
+		active[frame] = nil
+		inuse = inuse - 1
+		frame:Hide()
+		frame:ClearAllPoints()
+		table.insert(free, frame)
+	end
+	return pool
 end
 UNKNOWNOBJECT = "Unknown"
 Constants = { CharacterNameSeparatorConsts = { CHARACTERNAME_SURNAME_SEPARATOR = "+" } }
@@ -140,11 +175,13 @@ local function setup(newkind, myrole)
 		members[kind .. 3] = { name = member }
 	end
 	eRollTracker.history = eRollTracker.ext.NewHistory()
-	eRollTracker.echoes, eRollTracker.specqueue, eRollTracker.inspecting = {}, {}, nil
+	eRollTracker.echoes = {}
 	eRollTracker.item = ""
 	eRollTrackerFrame_EditItem:SetText("")
 	EasyRollTrackerDB = nil
 	load()
+	eRollTrackerFrame:Hide()
+	eRollTrackerFrame:Show()
 end
 
 local function chat(channel, sender, text, guid)
@@ -456,6 +493,123 @@ SlashCmdList.EASYROLLTRACKER("reset")
 StaticPopupDialogs.EASYROLLTRACKER_RESET.OnAccept()
 assert(icon.shown and icon.db == EasyRollTrackerDB.ldbicon)
 assert(not window:IsShown() and not eRollTrackerFrame:IsShown())
+
+-------------
+-- Drawing --
+-------------
+-- The rows on screen as text, following their anchors from the bottom up.
+local function screen()
+	local lines = {}
+	local frame = eRollTrackerFrame_Scroll_Layout_PadBottom.points.TOP
+	while frame ~= eRollTrackerFrame_Scroll_Layout_PadTop do
+		assert(frame:IsShown() and frame.parent:IsShown())
+		-- the layout measures its direct children, so there must be few of them
+		assert(frame.parent ~= eRollTrackerFrame_Scroll_Layout)
+		local texts = {}
+		for _, key in ipairs({ "role", "name", "label", "roll", "max", "text" }) do
+			table.insert(texts, tostring(frame[key]:GetText()))
+		end
+		table.insert(lines, 1, table.concat(texts, " "))
+		frame = frame.points.TOP
+	end
+	assert(inuse == #lines + #eRollTracker.history.blocks, "frames left behind")
+	return table.concat(lines, "\n"), #lines
+end
+
+-- a partial redraw always shows the same as drawing everything anew
+math.randomseed(1)
+local names = { me, lead, helper, member, "Out Sider" }
+local actions = {
+	function() open(math.random(2) == 1 and itemA or itemB) end,
+	function() eRollTracker_CloseRoll() end,
+	function() chat("RAID", names[math.random(4)], "pass") end,
+	function() eRollTrackerFrame:SetShown(not eRollTrackerFrame:IsShown()) end,
+	function() fire("GET_ITEM_INFO_RECEIVED", math.random(2), true) end,
+	function()	-- a member changes role, or their class becomes known
+		local unit = members["raid" .. math.random(3)]
+		unit.duty = ({ "TANK", "HEALER", "DAMAGER" })[math.random(3)]
+		unit.class = ({ "MAGE", "PRIEST" })[math.random(2)]
+	end,
+	function()	-- the right-click menu
+		local rows = {}
+		for _, row in ipairs(eRollTracker.ext.BuildRows(eRollTracker.history)) do
+			if row.event then table.insert(rows, row) end
+		end
+		local row = rows[math.random(math.max(#rows, 1))]
+		if row then
+			MenuUtil = { CreateContextMenu = function(_, build)
+				local buttons = {}
+				build(nil, { CreateTitle = function() end,
+					CreateButton = function(_, _, click) table.insert(buttons, click) end })
+				buttons[math.random(#buttons)]()
+			end }
+			eRollTracker_ShowRowMenu({ data = row })
+		end
+	end,
+}
+for _ = 1, 60 do
+	setup("raid", "leader")
+	for _ = 1, 40 do
+		local action = actions[math.random(#actions * 2)]
+		if action then
+			action()
+		else
+			roll(names[math.random(#names)], math.random(3))	-- many ties
+		end
+		if eRollTrackerFrame:IsShown() then
+			local partial = screen()
+			eRollTracker.drawnhistory = nil
+			eRollTrackerFrame:Hide()
+			eRollTrackerFrame:Show()
+			assert(partial == screen(), "\npartial:\n" .. partial .. "\nfull:\n" .. screen())
+		end
+	end
+end
+
+-- a roll costs the same however long the list is
+local function cost(items)
+	setup("raid", "leader")
+	for i = 1, items do
+		open("|cnIQ4:|Hitem:" .. 100 + i .. "|h[Item]|h|r")
+		for _, name in ipairs(names) do roll(name, 50) end
+	end
+	open(itemA)
+	acquired = 0
+	roll(member, 50)
+	return acquired
+end
+assert(cost(0) == 2 and cost(40) == 2, "a heading and one roll")
+layouts = 0
+fire("GET_ITEM_INFO_RECEIVED", 5, true)	-- not in the list
+assert(layouts == 0)
+fire("GET_ITEM_INFO_RECEIVED", 1, true)
+assert(layouts == 1)
+
+-- nothing is drawn while the window is closed; opening it catches up
+eRollTrackerFrame:Hide()
+acquired = 0
+roll(helper, 60)
+eRollTracker_CloseRoll()
+assert(acquired == 0)
+eRollTrackerFrame:Show()
+local text, count = screen()
+assert(count == 40 * 7 + 4 and text:find(helper, 1, true), count)
+eRollTracker_ClearAll()
+assert(screen() == "")
+
+-- a new last row scrolls to the bottom, anything else keeps the position
+setup("raid", "leader")
+open(itemA)
+roll(member, 50)
+scroll, scrollrange = 10, 500
+roll(helper, 60)
+assert(scroll == 10)
+roll(lead, 40)
+assert(scroll == 500)
+scrollrange = 300	-- the list got shorter
+roll(me, 45)
+assert(scroll == 300)
+scroll, scrollrange = 0, 0
 
 ----------
 -- Name --
