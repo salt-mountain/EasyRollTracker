@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Easy Roll Tracker Forever
 ## Author: Ernest Gu, salt-mountain
-## Version: 3.1.1
+## Version: 3.1.2
 ## Notes: A simple interface to list (and sort) gear rolls.
 ## DefaultState: Enabled
 ## LoadOnDemand: 0

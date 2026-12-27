@@ -2,6 +2,11 @@
 
 Newest first. Each entry: what we decided, what else we considered, and why.
 
+## 2026-12-27: Drawing the list
+- **Decision:** redraw only the items that changed, each in its own parent frame, and nothing while the window is closed. `history.lua` marks what changed. The spec lookup and its tag are removed.
+- **Considered:** limiting how many items the list keeps, or drawing only the rows in view.
+- **Why:** every roll redrew the whole list, which took about 60 times longer after 40 items than now (measured outside the game). A limit would lose history, and drawing only visible rows needs a new scroll list. Blizzard's `ResizeLayoutFrame` measures each direct child, so hundreds of rows directly inside it stay slow even when unchanged.
+
 ## 2026-12-23: Name and releases
 - **Decision:** publish as "Easy Roll Tracker Forever". The folder, commands and saved data keep their names. Publishing a GitHub release runs `.github/workflows/release.yml`, which packages the addon with BigWigsMods/packager and uploads it to CurseForge. This replaces `package.ps1`.
 - **Considered:** a name without "Forever", and uploading by hand.

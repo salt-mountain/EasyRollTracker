@@ -2,6 +2,13 @@
 
 User-visible changes and why they were made. Newest first.
 
+## 3.1.2 (unreleased)
+
+- Rolls no longer get slower to list as the evening goes on. Every roll used to redraw all earlier
+  items too; now only the item that changed is redrawn, and nothing while the window is closed.
+- The addon no longer inspects everyone who rolls. It did so for the spec tag, which was always blank in
+  Forever.
+
 ## 3.1.1 (unreleased)
 
 - An empty box in the options keeps its previous value. An empty roll maximum used to mark every roll

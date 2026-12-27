@@ -7,6 +7,7 @@ if eRollTracker.ext == nil then eRollTracker.ext = {} end
 -- `blocks` are in display order: items, and loose rolls made with nothing open.
 -- `current` is the open item. `last` is the most recently closed one, until
 -- another is opened. `players` holds what is known about each name.
+-- Whatever alters a block sets its `changed`, so that only those are redrawn.
 
 local NewRollSession	= eRollTracker.ext.NewRollSession
 local AddRoll			= eRollTracker.ext.AddRoll
@@ -37,7 +38,7 @@ eRollTracker.ext.NewHistory = NewHistory
 local function CloseItem(history)
 	local block = history.current
 	if block then
-		block.open = false
+		block.open, block.changed = false, true
 		history.current, history.last = nil, block
 	end
 	return block
@@ -59,6 +60,9 @@ local function OpenItem(history, item, maxroll, own)
 		own = own,	-- opened by this player
 	}
 	table.insert(history.blocks, block)
+	if history.last then
+		history.last.changed = true	-- its tie can no longer be rerolled
+	end
 	history.current, history.last = block, nil
 	return block
 end
@@ -92,6 +96,7 @@ local function RecordRoll(history, name, roll, max, maxroll, outsider)
 	if block then
 		local admitted = outsider and IsAdmitted(block.session, name)
 		local event = AddRoll(block.session, name, roll, max)
+		block.changed = true
 		if outsider then
 			event.outsider, event.ignored = true, not admitted or nil
 		end
@@ -105,6 +110,7 @@ local function RecordRoll(history, name, roll, max, maxroll, outsider)
 	end
 	table.insert(loose.rolls, { name = name, roll = roll, max = max, index = #loose.rolls + 1,
 		outsider = outsider })
+	loose.changed = true
 end
 eRollTracker.ext.RecordRoll = RecordRoll
 
@@ -120,6 +126,7 @@ local function RecordPass(history, name)
 	end
 	if block then
 		AddPass(block.session, name)
+		block.changed = true
 		return true
 	end
 	return false
@@ -276,15 +283,23 @@ local function LooseRows(block, rows)
 	end
 end
 
--- Everything to show, top to bottom. `id` tells rows apart between rebuilds.
+-- What to show for one block, top to bottom, added to `rows`. `id` tells rows
+-- apart between rebuilds.
+local function BlockRows(history, block, rows)
+	if block.rolls then
+		LooseRows(block, rows)
+	else
+		ItemRows(history, block, rows)
+	end
+	return rows
+end
+eRollTracker.ext.BlockRows = BlockRows
+
+-- Everything there is to show.
 local function BuildRows(history)
 	local rows = {}
 	for _, block in ipairs(history.blocks) do
-		if block.rolls then
-			LooseRows(block, rows)
-		else
-			ItemRows(history, block, rows)
-		end
+		BlockRows(history, block, rows)
 	end
 	return rows
 end
@@ -293,6 +308,7 @@ eRollTracker.ext.BuildRows = BuildRows
 -- Loot master controls. `row` is an entry row of an item.
 local function ToggleIgnored(row)
 	row.event.ignored = not row.event.ignored or nil
+	row.block.changed = true
 end
 eRollTracker.ext.ToggleIgnored = ToggleIgnored
 
@@ -302,6 +318,7 @@ end
 eRollTracker.ext.CanUndoPass = CanUndoPass
 
 local function TogglePass(row)
+	row.block.changed = true
 	if row.status == "passed" then
 		-- every pass since the player last had a roll that counted
 		for i = #row.events, 1, -1 do

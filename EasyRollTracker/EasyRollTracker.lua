@@ -14,11 +14,10 @@ local LibWindow = LibStub("LibWindow-1.1")
 eRollTracker.wasMainWindowShown = false	-- whether main window should be shown after closing options window
 eRollTracker.item = ""		-- this should be a valid itemLink
 eRollTracker.history = eRollTracker.ext.NewHistory()	-- everything listed
-eRollTracker.shownrows = {}	-- ids of the rows on screen
+eRollTracker.drawn = {}	-- by block of the history: its frame, rows and row ids on screen
 eRollTracker.echoes = {}	-- own announcements not yet seen in chat
-eRollTracker.specqueue = {}	-- list of players to query specs
-eRollTracker.inspecting = nil	-- specqueue item with an inspect request in flight
 eRollTracker.pools = {
+	block		= CreateFramePool("Frame", eRollTrackerFrame_Scroll_Layout),
 	heading		= CreateFramePool("Frame", eRollTrackerFrame_Scroll_Layout,"eRollTracker_Template_Heading"),
 	entry		= CreateFramePool("Frame", eRollTrackerFrame_Scroll_Layout,"eRollTracker_Template_Entry"),
 	separator	= CreateFramePool("Frame", eRollTrackerFrame_Scroll_Layout,"eRollTracker_Template_Separator"),
@@ -46,9 +45,6 @@ local const_classcolor	= eRollTracker.ext.const_classcolor
 
 local Colorize		= eRollTracker.ext.Colorize
 local ColorizeName	= eRollTracker.ext.ColorizeName
-local ColorizeSpec	= eRollTracker.ext.ColorizeSpec
-local ColorizeSpecBW = eRollTracker.ext.ColorizeSpecBW
-local ColorizeLayerSpec		= eRollTracker.ext.ColorizeLayerSpec
 local ColorizeLayerRarity	= eRollTracker.ext.ColorizeLayerRarity
 
 -- components.lua
@@ -81,6 +77,7 @@ local RecordPass	= eRollTracker.ext.RecordPass
 local IsRerollCall	= eRollTracker.ext.IsRerollCall
 local GetTie		= eRollTracker.ext.GetTie
 local GetWinner		= eRollTracker.ext.GetWinner
+local BlockRows		= eRollTracker.ext.BlockRows
 local BuildRows		= eRollTracker.ext.BuildRows
 local ToggleIgnored	= eRollTracker.ext.ToggleIgnored
 local CanUndoPass	= eRollTracker.ext.CanUndoPass
@@ -136,79 +133,20 @@ local function ParseRollText(text)
 	return name ~= nil, name, roll, max
 end
 
-local const_spectable = {
-	[1455] = "new",	-- Death Knight
-	[ 250] = "BDK", [ 251] = "FRS", [ 252] = "UNH",
-	[1456] = "new",	-- Demon Hunter
-	[ 577] = "HAV", [ 581] = "VDH",
-	[1447] = "new",	-- Druid
-	[ 102] = "OWL", [ 103] = "CAT", [ 104] = "BR" , [ 105] = "RST",
-	[1448] = "new",	-- Hunter
-	[ 253] = "BM" , [ 254] = "MM" , [ 255] = "SV" ,
-	[1449] = "new",	-- Mage
-	[  62] = "ARC", [  63] = "HOT", [  64] = "FRS",
-	[1450] = "new",	-- Monk
-	[ 268] = "BRM", [ 270] = "MW" , [ 269] = "WW" ,
-	[1451] = "new",	-- Paladin
-	[  65] = "HLY", [  66] = "PT" , [  70] = "RET",
-	[1452] = "new",	-- Priest
-	[ 256] = "DSC", [ 257] = "HLY", [ 258] = "SHA",
-	[1453] = "new",	-- Rogue
-	[ 259] = "SIN", [ 260] = "OUT", [ 261] = "SUB",
-	[1444] = "new",	-- Shaman
-	[ 262] = "ELE", [ 263] = "ENH", [ 264] = "RST",
-	[1454] = "new",	-- Warlock
-	[ 265] = "AFF", [ 266] = "DMN", [ 267] = "DST",
-	[1446] = "new",	-- Warrior
-	[  71] = "ARM", [  72] = "FY" , [  73] = "PT" ,
-}
--- Inspect one queued player at a time, giving up on those who never answer.
-local function InspectNext()
-	local GUID, query = next(eRollTracker.specqueue)
-	eRollTracker.inspecting = query
-	if query == nil then
-		return
-	end
-	local tries = 0
-	local function inspect()
-		if eRollTracker.inspecting ~= query then
-			return	-- answered or cleared
-		end
-		-- looked up every time, since raid tokens shift with the roster
-		local unit = UnitTokenFromGUID(GUID)
-		if unit == nil or tries == 3 then
-			eRollTracker.specqueue[GUID] = nil
-			InspectNext()
-			return
-		end
-		tries = tries + 1
-		NotifyInspect(unit)
-		C_Timer.After(2.000, inspect)
-	end
-	inspect()
-end
-
-local function QueueSpec(unit, name)
-	local GUID = unit and UnitGUID(unit)
-	if GUID == nil or issecretvalue(GUID) then
-		return
-	end
-	if eRollTracker.specqueue[GUID] == nil then
-		eRollTracker.specqueue[GUID] = { name = name }
-	end
-	if eRollTracker.inspecting == nil then
-		InspectNext()
-	end
-end
-
 -- Remember what is known about a player, for their rows.
 local function NotePlayer(name, unit)
-	local players = eRollTracker.history.players
-	players[name] = players[name] or {}
+	local history = eRollTracker.history
+	local known = history.players[name]
+	local info = known or {}
+	history.players[name] = info
 	if unit then
-		players[name].class = UnitClassBase(unit)
-		players[name].role = UnitGroupRolesAssigned(unit)
-		QueueSpec(unit, name)
+		local class, role = UnitClassBase(unit), UnitGroupRolesAssigned(unit)
+		if known and (class ~= info.class or role ~= info.role) then
+			for _, block in ipairs(history.blocks) do
+				block.changed = true	-- their earlier rows show it too
+			end
+		end
+		info.class, info.role = class, role
 	end
 end
 
@@ -329,8 +267,6 @@ local function EntryView(row)
 	local info = eRollTracker.history.players[row.name] or {}
 	local view = {
 		role = const_roleicon[info.role] or "",
-		spec = "",
-		specID = info.specID,
 		name = Colorize(row.name, const_classcolor[info.class]),
 		roll = row.roll and tostring(row.roll) or "",
 		max = row.max and tostring(row.max) or "",
@@ -338,9 +274,6 @@ local function EntryView(row)
 		sub = row.sub,
 		struck = row.kind == "ignored",
 	}
-	if const_spectable[info.specID] then
-		view.spec = ColorizeSpecBW(const_spectable[info.specID], info.specID)
-	end
 
 	if view.struck then
 		view.name = Colorize(row.name, const_colortable["gray"])
@@ -365,28 +298,23 @@ local function EntryView(row)
 	return view
 end
 
-local function AcquireRow(row)
-	local frame
+local function AcquireRow(row, parent)
+	local pool = eRollTracker.pools[row.type]
+	local frame = pool:Acquire()
+	frame.pool = pool
+	frame:SetParent(parent)
 	if row.type == "heading" then
-		frame = eRollTracker.pools.heading:Acquire()
 		ResetHeading(frame)
 		InitHeading(frame, row.block.item)
 	elseif row.type == "separator" then
-		frame = eRollTracker.pools.separator:Acquire()
 		ResetSeparator(frame)
 		InitSeparator(frame)
 	elseif row.type == "label" then
-		frame = eRollTracker.pools.label:Acquire()
 		ResetLabel(frame)
 		InitLabel(frame, row.text)
 	else
-		frame = eRollTracker.pools.entry:Acquire()
 		ResetEntry(frame)
-		local view = EntryView(row)
-		InitEntry(frame, view)
-		if view.spec ~= "" and not view.sub then
-			ColorizeLayerSpec(frame.specBackground, view.specID)
-		end
+		InitEntry(frame, EntryView(row))
 		frame.data = row
 	end
 	return frame
@@ -416,25 +344,71 @@ local function UpdateAnnounceButton()
 		shown and eRollTrackerFrame_ButtonAnnounce or eRollTrackerFrame_ButtonClear, "TOP", 0, 6)
 end
 
--- Rebuild the whole list from the history.
+local function ReleaseRows(drawing)
+	for _, frame in ipairs(drawing.rows) do
+		frame.pool:Release(frame)
+	end
+end
+
+-- Redraw the rows of one block. Returns its drawing, and whether its last row is new.
+local function DrawBlock(history, block)
+	local drawing = eRollTracker.drawn[block]
+	if drawing then
+		ReleaseRows(drawing)
+	else
+		-- Only a parent for the rows: the layout measures each of its direct
+		-- children, which gets slow with hundreds of rows.
+		drawing = { frame = eRollTracker.pools.block:Acquire(), ids = {} }
+		drawing.frame:SetSize(1, 1)
+		drawing.frame:SetPoint("TOP", eRollTrackerFrame_Scroll_Layout_PadTop)
+		drawing.frame:Show()
+		eRollTracker.drawn[block] = drawing
+	end
+
+	local previousids, added = drawing.ids, false
+	drawing.rows, drawing.ids = {}, {}
+	for i, row in ipairs(BlockRows(history, block, {})) do
+		local frame = AcquireRow(row, drawing.frame)
+		if i > 1 then	-- Render places the first one
+			frame:SetPoint("TOP", drawing.rows[i - 1], "BOTTOM")
+		end
+		frame:Show()
+		drawing.rows[i] = frame
+		drawing.ids[row.id] = true
+		added = not previousids[row.id]	-- ends up about the last row
+	end
+	block.changed = nil
+	return drawing, added
+end
+
+-- Bring the list up to date with the history, redrawing only what changed. While
+-- the window is closed nothing is drawn; opening it catches up.
 local function Render()
+	if not eRollTrackerFrame:IsShown() then
+		return
+	end
+	local history = eRollTracker.history
 	local scroll = eRollTrackerFrame_Scroll:GetVerticalScroll()
-	for _, pool in pairs(eRollTracker.pools) do
-		pool:ReleaseAll()
+	if eRollTracker.drawnhistory ~= history then
+		for _, drawing in pairs(eRollTracker.drawn) do
+			ReleaseRows(drawing)
+			eRollTracker.pools.block:Release(drawing.frame)
+		end
+		eRollTracker.drawn, eRollTracker.drawnhistory = {}, history
 	end
 	UpdateAnnounceButton()
 
 	local previous = eRollTrackerFrame_Scroll_Layout_PadTop
-	local shown, added = {}, false
-	for _, row in ipairs(BuildRows(eRollTracker.history)) do
-		local frame = AcquireRow(row)
-		frame:SetPoint("TOP", previous, "BOTTOM")
-		frame:Show()
-		previous = frame
-		shown[row.id] = true
-		added = not eRollTracker.shownrows[row.id]	-- ends up about the last row
+	local added = false
+	for _, block in ipairs(history.blocks) do
+		local drawing = eRollTracker.drawn[block]
+		added = false	-- ends up about the last block
+		if drawing == nil or block.changed then
+			drawing, added = DrawBlock(history, block)
+		end
+		drawing.rows[1]:SetPoint("TOP", previous, "BOTTOM")
+		previous = drawing.rows[#drawing.rows]
 	end
-	eRollTracker.shownrows = shown
 	eRollTrackerFrame_Scroll_Layout_PadBottom:SetPoint("TOP", previous, "BOTTOM")
 	eRollTrackerFrame_Scroll_Layout:Layout()
 
@@ -510,7 +484,6 @@ function eRollTracker_OnLoad(self)
 	self:RegisterEvent("GROUP_ROSTER_UPDATE")
 	self:RegisterEvent("PARTY_LEADER_CHANGED")
 	self:RegisterEvent("CHAT_MSG_SYSTEM")
-	self:RegisterEvent("INSPECT_READY")
 	self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 	self:RegisterEvent("CHAT_MSG_SAY")
 	self:RegisterEvent("CHAT_MSG_PARTY")
@@ -750,8 +723,6 @@ function eRollTracker_ClearAll()
 	end
 
 	eRollTracker.history = NewHistory()
-	eRollTracker.specqueue = {}
-	eRollTracker.inspecting = nil
 	Render()
 end
 
@@ -894,31 +865,6 @@ eRollTracker.events.CHAT_MSG_PARTY_LEADER = eRollTracker.events.CHAT_MSG_PARTY
 eRollTracker.events.CHAT_MSG_RAID_LEADER = eRollTracker.events.CHAT_MSG_RAID
 eRollTracker.events.CHAT_MSG_RAID_WARNING = eRollTracker.events.CHAT_MSG_RAID
 
--- Event: INSPECT_READY
--- Updates any spec info that still needs to be filled in.
-function eRollTracker.events:INSPECT_READY(...)
-	local inspecteeGUID = ...
-	local query = eRollTracker.specqueue[inspecteeGUID]
-	if query ~= nil then
-		local unit = UnitTokenFromGUID(inspecteeGUID)
-		local specID = unit and C_SpecializationInfo.GetInspectSpecialization(unit)
-		local spec = const_spectable[specID]
-
-		-- Unknown specs (including 0) stay blank.
-		local info = eRollTracker.history.players[query.name]
-		if spec ~= nil and info then
-			info.specID = specID
-			Render()
-		end
-
-		eRollTracker.specqueue[inspecteeGUID] = nil
-		ClearInspectPlayer()
-		if eRollTracker.inspecting == query then
-			InspectNext()
-		end
-	end
-end
-
 -- Event: CHAT_MSG_SYSTEM
 -- If found, insert a new roll entry into the list.
 function eRollTracker.events:CHAT_MSG_SYSTEM(...)
@@ -944,11 +890,14 @@ function eRollTracker.events:GET_ITEM_INFO_RECEIVED(itemID, success)
 	if eRollTracker.item and eRollTracker.item:find(pattern) then
 		UpdateItemIcon()
 	end
+	local listed = false
 	for _, block in ipairs(eRollTracker.history.blocks) do
 		if block.item and block.item:find(pattern) then
-			Render()
-			return
+			block.changed, listed = true, true
 		end
+	end
+	if listed then
+		Render()
 	end
 end
 
@@ -1001,6 +950,8 @@ function eRollTracker.events:ADDON_LOADED(...)
 			if eRollTrackerFrame_Options:IsShown() then
 				eRollTracker.wasMainWindowShown = true
 				eRollTrackerFrame:Hide()
+			else
+				Render()
 			end
 		end)
 

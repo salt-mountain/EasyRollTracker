@@ -18,7 +18,6 @@ if eRollTracker.ext == nil then eRollTracker.ext = {} end
 local const_path_icon_unknown = eRollTracker.ext.const_path_icon_unknown
 
 -- color.lua
-local ColorizeLayerSpec		= eRollTracker.ext.ColorizeLayerSpec
 local ColorizeLayerRarity	= eRollTracker.ext.ColorizeLayerRarity
 
 -----------------------
@@ -51,13 +50,11 @@ eRollTracker.ext.ResetHeading = ResetHeading
 local function ResetEntry(frame)
 	frame.data = nil
 	frame.role:SetText("")
-	frame.spec:SetText("")
 	frame.name:SetText("")
 	frame.label:SetText("")
 	frame.roll:SetText("")
 	frame.max:SetText("")
 
-	frame.specBackground:SetVertexColor(0, 0, 0, 0)
 	frame.state:Hide()
 	frame.strike:Hide()
 
@@ -91,7 +88,6 @@ local const_heading_label_blank =
 	"|cFF5777D9~|r" ..
 	"|cFFB857D9~|r"
 local function InitHeading(frame, item)
-	frame:SetParent(eRollTrackerFrame_Scroll_Layout)
 	frame.item = item
 	if item then
 		local _, itemLink, itemRarity, _,_,_,_,_,_, itemIcon =
@@ -122,7 +118,6 @@ local const_statecolor = {
 }
 -- `view` holds the texts to show; sub-rows are indented and have no name.
 local function InitEntry(frame, view)
-	frame:SetParent(eRollTrackerFrame_Scroll_Layout)
 	frame:SetPoint("LEFT", eRollTrackerFrame_Scroll, "LEFT", 4, 0)
 	frame:SetPoint("RIGHT", eRollTrackerFrame_Scroll, "RIGHT", -20, 0)
 
@@ -131,26 +126,18 @@ local function InitEntry(frame, view)
 	frame.roll:SetPoint("RIGHT", frame.max, "LEFT")
 	frame.label:SetPoint("RIGHT", frame.roll, "LEFT")
 	frame.role:SetPoint("LEFT", frame, "LEFT", 2, 0)
-	frame.spec:SetPoint("LEFT", frame.role, "RIGHT")
-	frame.specBackground:SetPoint("CENTER", frame.spec)
 	frame.name:ClearAllPoints()
 	if view.sub then
 		frame.name:SetPoint("LEFT", frame, "LEFT", 18, 0)
 	else
-		frame.name:SetPoint("LEFT", frame.spec, "RIGHT", 2, 0)
+		frame.name:SetPoint("LEFT", frame.role, "RIGHT", 3, 0)
 	end
 	frame.name:SetPoint("RIGHT", frame.label, "LEFT", -2, 0)
 
-	frame.spec:SetShadowColor(0, 0, 0, 0)
-	frame.spec:SetShadowOffset(0, 0)
-
-	-- empty columns give their space to the name
+	-- an empty column gives its space to the name
 	local role = view.sub and "" or view.role
-	local spec = view.sub and "" or view.spec
 	frame.role:SetWidth(role == "" and 1 or 16)
-	frame.spec:SetWidth(spec == "" and 1 or 28)
 	frame.role:SetText(role)
-	frame.spec:SetText(spec)
 	if view.sub then
 		frame.name:SetText(view.label)
 	else
@@ -175,7 +162,6 @@ end
 eRollTracker.ext.InitEntry = InitEntry
 
 local function InitLabel(frame, text)
-	frame:SetParent(eRollTrackerFrame_Scroll_Layout)
 	frame:SetPoint("LEFT", eRollTrackerFrame_Scroll, "LEFT", 4, 0)
 	frame:SetPoint("RIGHT", eRollTrackerFrame_Scroll, "RIGHT", -20, 0)
 	frame.text:SetText(text)
@@ -183,7 +169,6 @@ end
 eRollTracker.ext.InitLabel = InitLabel
 
 local function InitSeparator(frame)
-	frame:SetParent(eRollTrackerFrame_Scroll_Layout)
 	frame:SetPoint("LEFT", eRollTrackerFrame_Scroll, "LEFT", 4, 0)
 	frame:SetPoint("RIGHT", eRollTrackerFrame_Scroll, "RIGHT", -20, 0)
 end
